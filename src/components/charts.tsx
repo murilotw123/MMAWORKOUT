@@ -81,7 +81,7 @@ export function TrendChart({
     <div>
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" tickFormatter={formatShort} tickLine={false} axisLine={false} minTickGap={24} />
             <YAxis domain={[Math.floor((min - pad) * 10) / 10, Math.ceil((max + pad) * 10) / 10]} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => fmtNum(v, digits)} />
@@ -134,7 +134,7 @@ export function SimpleLine({ data, unit, digits = 1, height = 170, name = "Valor
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey="date" tickFormatter={formatShort} tickLine={false} axisLine={false} minTickGap={24} />
           <YAxis tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} tickFormatter={(v) => fmtNum(v, digits)} />
@@ -170,7 +170,7 @@ export function StackedBars({
     <div>
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -24 }} barCategoryGap="22%">
+          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="x" tickFormatter={xFormatter} tickLine={false} axisLine={false} minTickGap={8} />
             <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={40} />

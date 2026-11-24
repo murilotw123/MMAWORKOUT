@@ -15,10 +15,8 @@ export function useDataset() {
 
 export function useUnits(): UnitPrefs {
   const { data } = useDataset();
-  return useMemo(
-    () => (data?.profile ? { weight: data.profile.weight_unit, length: data.profile.length_unit } : DEFAULT_UNITS),
-    [data?.profile],
-  );
+  const profile = data?.profile;
+  return useMemo(() => (profile ? { weight: profile.weight_unit, length: profile.length_unit } : DEFAULT_UNITS), [profile]);
 }
 
 /** Tabelas fora do dataset principal (banco de alimentos, IA, auditoria...). */

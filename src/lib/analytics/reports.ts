@@ -145,7 +145,7 @@ export function buildReport(ds: Dataset, kind: ReportKind, from: string, to: str
   if (stagnant.length) attention.push(`Sem evolução recente em: ${stagnant.slice(0, 5).join(", ")}.`);
   if (declining.length) attention.push(`Queda de força em: ${declining.slice(0, 5).join(", ")}.`);
   if (adherence.pct !== null) (adherence.pct >= 75 ? highlights : attention).push(`Adesão à musculação planejada: ${adherence.done}/${adherence.planned} (${adherence.pct.toFixed(0)}%).`);
-  if (fights.length) highlights.push(`${fights.length} sessões de luta (${(fightMinutes / 60).toFixed(1)} h).`);
+  if (fights.length) highlights.push(`${fights.length} ${fights.length === 1 ? "sessão" : "sessões"} de luta (${(fightMinutes / 60).toFixed(1)} h).`);
   const pMin = ds.profile?.protein_target_min_g;
   if (nutrition.avgProtein !== null && pMin) {
     (nutrition.avgProtein >= pMin ? highlights : attention).push(`Proteína média de ${Math.round(nutrition.avgProtein)} g/dia nos dias registrados (meta ${pMin}–${ds.profile?.protein_target_max_g ?? pMin} g).`);

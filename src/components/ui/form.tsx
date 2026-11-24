@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { useEffect, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Button } from "./primitives";
 import { Sheet, useUi } from "./overlay";
 
@@ -247,13 +247,15 @@ export function FormSheet({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  // Reinicia o formulário sempre que a sheet é aberta (ajuste de estado durante o render).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setValues(initial);
       setErrors({});
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();

@@ -1,21 +1,21 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Check, History, Lightbulb, MoreHorizontal, Plus, Repeat, Search, Timer, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, History, Lightbulb, MoreHorizontal, Plus, Repeat, Timer, Trash2, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { PageHeader } from "@/components/layout/page-header";
-import { Input, Label, Select, Textarea } from "@/components/ui/form";
-import { Sheet, useUi } from "@/components/ui/overlay";
+import { Input, Label, Textarea } from "@/components/ui/form";
+import { useUi } from "@/components/ui/overlay";
 import { Badge, Button, Card, ErrorState, InfoNote, PageLoading, cn } from "@/components/ui/primitives";
 import type { Dataset } from "@/lib/analytics/dataset";
 import { assessRecovery } from "@/lib/analytics/recovery";
 import { exerciseHistory, loadEntries, loadSummary, suggestProgression, type ExerciseSession } from "@/lib/analytics/training";
 import { friendlyError } from "@/lib/data/fetch";
-import { DATASET_KEY, useDataset, useMutate, useUnits } from "@/lib/data/hooks";
+import { DATASET_KEY, useDataset, useUnits } from "@/lib/data/hooks";
 import { formatDate, today } from "@/lib/dates";
 import { getSupabase } from "@/lib/supabase/client";
-import type { Exercise, TemplateExercise, WorkoutSet } from "@/lib/types";
+import type { TemplateExercise, WorkoutSet } from "@/lib/types";
 import { fmtNum, kgTo, round, toKg, type UnitPrefs } from "@/lib/units";
 
 type SetRow = { key: string; id?: string; reps: string; weight: string; rpe: string; rir: string; rest: string; is_warmup: boolean; notes: string };
@@ -182,7 +182,11 @@ function WorkoutEditor({ ds, sessionId, templateId }: { ds: Dataset; sessionId: 
           if (error) throw error;
         }
       }
-      const inserts = rows.filter((r) => !r.id).map(({ id: _id, ...rest }) => rest);
+      const inserts = rows.filter((r) => !r.id).map((r) => {
+        const rest = { ...r };
+        delete rest.id;
+        return rest;
+      });
       if (inserts.length) {
         const { error } = await sb.from("workout_sets").insert(inserts);
         if (error) throw error;
@@ -210,7 +214,7 @@ function WorkoutEditor({ ds, sessionId, templateId }: { ds: Dataset; sessionId: 
   const fillDuration = () => setDuration(String(Math.max(1, Math.round((Date.now() - startedAt) / 60000))));
 
   return (
-    <div className="pb-24">
+    <div className="pb-40 lg:pb-24">
       <PageHeader title={existing ? "Editar treino" : name} subtitle={existing ? formatDate(existing.performed_on, { withYear: true, withWeekday: true }) : template ? "Treino da rotina" : "Treino livre"} back="/strength" />
 
       {recovery === "red" && (
@@ -368,7 +372,7 @@ function WorkoutEditor({ ds, sessionId, templateId }: { ds: Dataset; sessionId: 
 
       <p className="mt-3 text-[11px] text-subtle">Séries sem carga e sem repetições não são salvas. Toque no número da série para marcá-la como aquecimento (A). Cargas nunca são aumentadas automaticamente.</p>
 
-      <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-xl lg:left-64">
+      <div className="fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur-xl lg:bottom-0 lg:left-64">
         <div className="mx-auto flex max-w-3xl gap-2">
           {existing && (
             <Button variant="danger" onClick={del} aria-label="Excluir treino">
@@ -462,7 +466,7 @@ function RestTimer({ timer, onDone }: { timer: { end: number; total: number }; o
     }
   }, [left]);
   return (
-    <div className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-line bg-surface-2/95 px-4 py-3 shadow-2xl backdrop-blur lg:bottom-6">
+    <div className="fixed inset-x-4 bottom-40 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-line bg-surface-2/95 px-4 py-3 shadow-2xl backdrop-blur lg:bottom-6">
       <Timer className={cn("h-5 w-5", left === 0 ? "text-accent" : "text-muted")} />
       <div className="flex-1">
         <p className="tabular text-lg font-semibold">{left === 0 ? "Descanso concluído" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</p>

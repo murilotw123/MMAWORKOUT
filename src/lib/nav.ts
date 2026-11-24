@@ -52,3 +52,9 @@ export function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
 }
+
+export const NUTRITION_TABS = [
+  { href: "/nutrition", label: "Diário" },
+  { href: "/nutrition/summary", label: "Resumo" },
+  { href: "/nutrition/foods", label: "Alimentos" },
+];

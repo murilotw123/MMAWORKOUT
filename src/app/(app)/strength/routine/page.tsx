@@ -1,13 +1,17 @@
 "use client";
-import { ArrowDown, ArrowUp, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Pencil, PlayCircle, Plus, Repeat, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { PageHeader } from "@/components/layout/page-header";
 import { FormSheet, type FieldDef } from "@/components/ui/form";
-import { useUi } from "@/components/ui/overlay";
+import { Sheet, useUi } from "@/components/ui/overlay";
 import { Badge, Button, Card, EmptyState, ErrorState, InfoNote, PageLoading } from "@/components/ui/primitives";
-import { useDataset, useMutate } from "@/lib/data/hooks";
+import { friendlyError } from "@/lib/data/fetch";
+import { DATASET_KEY, useDataset, useMutate } from "@/lib/data/hooks";
 import { WEEKDAYS_LONG } from "@/lib/dates";
+import { BASIC_STRENGTH_ROUTINE, BLOCK_NOTES, applyRoutine, exerciseVideo } from "@/lib/routines";
+import { getSupabase } from "@/lib/supabase/client";
 import type { TemplateExercise, WorkoutTemplate } from "@/lib/types";
 
 export default function RoutinePage() {
@@ -17,6 +21,9 @@ export default function RoutinePage() {
   const [tplSheet, setTplSheet] = useState<{ open: boolean; tpl?: WorkoutTemplate | null }>({ open: false });
   const [teSheet, setTeSheet] = useState<{ open: boolean; te?: TemplateExercise | null }>({ open: false });
   const [picker, setPicker] = useState<{ open: boolean; templateId?: string; replace?: TemplateExercise }>({ open: false });
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const qc = useQueryClient();
 
   if (isLoading) return <PageLoading />;
   if (error || !ds) return <ErrorState error={error} onRetry={refetch} />;
@@ -59,6 +66,19 @@ export default function RoutinePage() {
         </InfoNote>
       </div>
 
+      {!templates.some((t) => t.name === BASIC_STRENGTH_ROUTINE[0].name) && (
+        <Card className="mb-4 flex items-center gap-3 border-accent/30">
+          <Sparkles className="h-5 w-5 shrink-0 text-accent" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold">Rotina Força Básica para Lutadores</p>
+            <p className="text-xs text-muted">Agachamento, supino, terra, barra, remadas e core · 4x por semana · PSE máx. 8</p>
+          </div>
+          <Button size="sm" onClick={() => setApplyOpen(true)}>
+            Ver e aplicar
+          </Button>
+        </Card>
+      )}
+
       {templates.length === 0 && <EmptyState title="Nenhum treino na rotina" action={<Button size="sm" onClick={() => setTplSheet({ open: true, tpl: null })}>Criar treino</Button>} />}
 
       <div className="space-y-3">
@@ -70,6 +90,7 @@ export default function RoutinePage() {
                   {tpl.name} {!tpl.active && <Badge>inativo</Badge>}
                 </p>
                 <p className="text-xs text-muted">{tpl.weekday !== null ? WEEKDAYS_LONG[tpl.weekday] : "Sem dia fixo"}</p>
+                {tpl.notes && <p className="mt-1 text-[11px] leading-4 text-subtle">{tpl.notes.replace(BLOCK_NOTES, "").trim()}</p>}
               </div>
               <Button size="sm" variant="ghost" onClick={() => setTplSheet({ open: true, tpl })}>
                 <Pencil className="h-3.5 w-3.5" /> Editar
@@ -84,7 +105,17 @@ export default function RoutinePage() {
                       {te.sets} × {te.rep_min ?? "?"}–{te.rep_max ?? "?"}
                       {te.rest_seconds ? ` · ${te.rest_seconds}s descanso` : ""}
                     </p>
+                    {te.notes && <p className="truncate text-[11px] text-subtle">{te.notes}</p>}
                   </button>
+                  <a
+                    href={exerciseVideo(exById.get(te.exercise_id))?.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1.5 text-accent"
+                    aria-label={`Vídeo de exemplo: ${exById.get(te.exercise_id)?.name ?? ""}`}
+                  >
+                    <PlayCircle className="h-4 w-4" />
+                  </a>
                   <button disabled={i === 0} onClick={() => move(tpl.id, i, -1)} className="p-1.5 text-subtle disabled:opacity-30" aria-label="Subir">
                     <ArrowUp className="h-4 w-4" />
                   </button>
@@ -118,6 +149,60 @@ export default function RoutinePage() {
           </Card>
         ))}
       </div>
+
+      <Sheet
+        open={applyOpen}
+        onClose={() => setApplyOpen(false)}
+        title="Força Básica para Lutadores"
+        wide
+        footer={
+          <Button
+            className="w-full"
+            loading={applying}
+            onClick={async () => {
+              if (!(await confirm({ title: "Substituir a rotina atual?", message: "Os treinos da rotina atual serão trocados por estes 4. Seu histórico de treinos e cargas é mantido.", confirmLabel: "Aplicar rotina" }))) return;
+              setApplying(true);
+              try {
+                await applyRoutine(getSupabase(), BASIC_STRENGTH_ROUTINE, ds.exercises);
+                await qc.invalidateQueries({ queryKey: DATASET_KEY });
+                await qc.invalidateQueries({ queryKey: ["table", "audit_log"] });
+                toast("Rotina aplicada");
+                setApplyOpen(false);
+              } catch (e) {
+                toast(friendlyError(e), "error");
+              } finally {
+                setApplying(false);
+              }
+            }}
+          >
+            Aplicar esta rotina
+          </Button>
+        }
+      >
+        <p className="mb-3 text-xs leading-5 text-muted">{BLOCK_NOTES}</p>
+        <div className="space-y-3">
+          {BASIC_STRENGTH_ROUTINE.map((d) => (
+            <Card key={d.name} className="p-3">
+              <p className="text-sm font-semibold">
+                {d.name} <span className="font-normal text-muted">· {WEEKDAYS_LONG[d.weekday]}</span>
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {d.items.map((it) => (
+                  <li key={it.name} className="flex items-start justify-between gap-2 text-xs">
+                    <span>
+                      <span className="text-fg">{it.name}</span>
+                      <span className="block text-subtle">{it.notes}</span>
+                    </span>
+                    <span className="tabular shrink-0 text-muted">
+                      {it.sets} × {it.repMin}–{it.repMax}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      </Sheet>
 
       <TemplateForm open={tplSheet.open} tpl={tplSheet.tpl} onClose={() => setTplSheet({ open: false })} />
       <TemplateExerciseForm open={teSheet.open} te={teSheet.te} name={teSheet.te ? exById.get(teSheet.te.exercise_id)?.name : ""} onClose={() => setTeSheet({ open: false })} />

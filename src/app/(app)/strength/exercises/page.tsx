@@ -1,5 +1,5 @@
 "use client";
-import { Archive, Pencil, Plus, Search, Trophy } from "lucide-react";
+import { Archive, Pencil, PlayCircle, Plus, Search, Trophy } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { SimpleLine } from "@/components/charts";
@@ -11,6 +11,7 @@ import { assessRecovery } from "@/lib/analytics/recovery";
 import { exerciseHistory, loadEntries, loadSummary, personalRecords, strengthProgress, suggestProgression } from "@/lib/analytics/training";
 import { useDataset, useMutate, useUnits } from "@/lib/data/hooks";
 import { formatDate } from "@/lib/dates";
+import { exerciseVideo } from "@/lib/routines";
 import type { Exercise } from "@/lib/types";
 import { fmtNum, kgTo, type UnitPrefs } from "@/lib/units";
 
@@ -123,9 +124,19 @@ function ExerciseDetail({ ds, ex, u, onEdit, editSheet }: { ds: Dataset; ex: Exe
         subtitle={[ex.muscle_group, ex.equipment].filter(Boolean).join(" · ") || undefined}
         back="/strength/exercises"
         action={
-          <Button size="sm" variant="secondary" onClick={onEdit}>
-            <Pencil className="h-4 w-4" /> Editar
-          </Button>
+          <>
+            <a
+              href={exerciseVideo(ex)?.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent-soft px-3 text-xs font-medium text-accent"
+            >
+              <PlayCircle className="h-4 w-4" /> Vídeo
+            </a>
+            <Button size="sm" variant="secondary" onClick={onEdit}>
+              <Pencil className="h-4 w-4" /> Editar
+            </Button>
+          </>
         }
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -196,7 +207,7 @@ function ExerciseForm({ open, ex, onClose, ds }: { open: boolean; ex?: Exercise 
     { name: "name", label: "Nome", type: "text", required: true },
     { name: "muscle_group", label: "Grupo muscular", type: "text", list: groups, half: true },
     { name: "equipment", label: "Equipamento", type: "text", list: ["Máquina", "Polia", "Barra", "Halteres", "Peso corporal", "Kettlebell", "Elástico"], half: true },
-    { name: "notes", label: "Notas (ajustes da máquina, execução...)", type: "textarea" },
+    { name: "notes", label: "Notas (ajustes da máquina, execução...)", type: "textarea", help: "Cole aqui o link de um vídeo (YouTube, Instagram...) para usá-lo como vídeo de exemplo. Sem link, o botão Vídeo abre uma busca no YouTube." },
     { name: "archived", label: "Arquivado", type: "toggle", help: "Arquivar mantém o histórico e esconde o exercício das listas." },
   ];
   const used = ex ? ds.sets.some((s) => s.exercise_id === ex.id) : false;

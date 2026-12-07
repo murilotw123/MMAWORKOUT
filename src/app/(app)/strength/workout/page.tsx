@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Check, History, Lightbulb, MoreHorizontal, Plus, Repeat, Timer, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, History, Lightbulb, MoreHorizontal, PlayCircle, Plus, Repeat, Timer, Trash2, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ExercisePicker } from "@/components/exercise-picker";
@@ -14,6 +14,7 @@ import { exerciseHistory, loadEntries, loadSummary, suggestProgression, type Exe
 import { friendlyError } from "@/lib/data/fetch";
 import { DATASET_KEY, useDataset, useUnits } from "@/lib/data/hooks";
 import { formatDate, today } from "@/lib/dates";
+import { exerciseVideo } from "@/lib/routines";
 import { getSupabase } from "@/lib/supabase/client";
 import type { TemplateExercise, WorkoutSet } from "@/lib/types";
 import { fmtNum, kgTo, round, toKg, type UnitPrefs } from "@/lib/units";
@@ -223,6 +224,12 @@ function WorkoutEditor({ ds, sessionId, templateId }: { ds: Dataset; sessionId: 
         </div>
       )}
 
+      {template?.notes && !existing && (
+        <div className="mb-3">
+          <InfoNote>{template.notes}</InfoNote>
+        </div>
+      )}
+
       <Card className="mb-4 grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <Label htmlFor="w-name">Nome</Label>
@@ -259,7 +266,18 @@ function WorkoutEditor({ ds, sessionId, templateId }: { ds: Dataset; sessionId: 
                     {[ex?.muscle_group, ex?.equipment].filter(Boolean).join(" · ")}
                     {b.plan && ` · Meta ${b.plan.sets}×${b.plan.rep_min ?? "?"}–${b.plan.rep_max ?? "?"}`}
                   </p>
+                  {b.note && <p className="mt-0.5 text-[11px] text-subtle">{b.note}</p>}
                   {b.substitutedFrom && <Badge tone="blue" className="mt-1">Substitui {exById.get(b.substitutedFrom)?.name}</Badge>}
+                  {ex && (
+                    <a
+                      href={exerciseVideo(ex)?.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" /> Vídeo de execução
+                    </a>
+                  )}
                 </div>
                 <BlockMenu
                   first={bi === 0}
@@ -393,7 +411,7 @@ function WorkoutEditor({ ds, sessionId, templateId }: { ds: Dataset; sessionId: 
         onClose={() => setPicker({ open: false })}
         onPick={(ex) => {
           if (picker.replaceKey) {
-            setBlocks((bs) => bs.map((b) => (b.key !== picker.replaceKey ? b : { ...b, substitutedFrom: b.substitutedFrom ?? b.exercise_id, exercise_id: ex.id, sets: b.sets.map((s) => ({ ...s, weight: "" })) })));
+            setBlocks((bs) => bs.map((b) => (b.key !== picker.replaceKey ? b : { ...b, substitutedFrom: b.substitutedFrom ?? b.exercise_id, exercise_id: ex.id, note: undefined, sets: b.sets.map((s) => ({ ...s, weight: "" })) })));
           } else {
             const last = lastHistory(ds, ex.id);
             setBlocks((bs) => [...bs, { key: k(), exercise_id: ex.id, plan: null, sets: [emptySet(displayW(last?.topWeight ?? null, u)), emptySet(displayW(last?.topWeight ?? null, u)), emptySet(displayW(last?.topWeight ?? null, u))] }]);

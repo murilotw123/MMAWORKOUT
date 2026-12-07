@@ -92,19 +92,22 @@ await step("evolução corporal: avaliação completa com cintura", async () => 
   await shot("02-corpo");
 });
 
-await step("musculação mostra rotina inicial (Upper A, Lower A, Upper B, Lower B)", async () => {
+await step("musculação mostra rotina inicial Força Básica (A–D)", async () => {
   await go("/strength");
-  for (const n of ["Upper A", "Lower A", "Upper B", "Lower B"]) await page.getByText(n, { exact: true }).first().waitFor();
+  for (const n of ["A · Agachamento", "B · Supino", "C · Terra", "D · Desenvolvimento"]) await page.getByText(n, { exact: true }).first().waitFor();
   await shot("03-treinos");
 });
 
 await step("registrar treino da rotina com séries", async () => {
   await go("/strength/routine");
-  await page.getByText("Supino máquina").first().waitFor();
+  await page.getByText("Agachamento livre").first().waitFor();
   await go("/strength");
-  await page.locator('a[href*="/strength/workout?template="]').filter({ hasText: "Upper A" }).first().click();
+  await page.locator('a[href*="/strength/workout?template="]').filter({ hasText: "A · Agachamento" }).first().click();
   await page.waitForURL(/workout\?template=/);
-  await page.getByText("Supino máquina").waitFor();
+  await page.getByText("Agachamento livre").first().waitFor();
+  await page.getByText("Exercício principal · Cadência 3010 · PSE 8").first().waitFor();
+  const href = await page.getByRole("link", { name: "Vídeo de execução" }).first().getAttribute("href");
+  if (!href?.includes("youtube.com/results?search_query=Agachamento")) throw new Error(`link de vídeo inesperado: ${href}`);
   const weights = page.getByLabel("Carga");
   const reps = page.getByLabel("Repetições");
   await weights.nth(0).fill("40");
@@ -215,7 +218,24 @@ await step("metas iniciais e progresso automático", async () => {
 await step("calendário mostra treinos", async () => {
   await go("/calendar");
   await page.getByRole("tab", { name: "Semana" }).click();
-  await page.getByText("Upper A").first().waitFor();
+  await page.getByText("A · Agachamento").first().waitFor();
+});
+
+await step("aplicar rotina recomendada substitui a rotina atual", async () => {
+  await go("/strength/routine");
+  await page.getByRole("button", { name: "Editar" }).first().click();
+  await page.getByLabel("Nome").fill("Rotina antiga");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await toast("Salvo com sucesso");
+  await page.getByRole("button", { name: "Ver e aplicar" }).click();
+  await page.getByRole("button", { name: "Aplicar esta rotina" }).click();
+  await page.getByRole("button", { name: "Aplicar rotina" }).click();
+  await toast("Rotina aplicada");
+  await page.getByText("A · Agachamento").first().waitFor();
+  if (await page.getByText("Rotina antiga").count()) throw new Error("rotina antiga não foi substituída");
+  const videos = await page.getByRole("link", { name: /Vídeo de exemplo/ }).count();
+  if (videos !== 22) throw new Error(`esperava 22 links de vídeo, veio ${videos}`);
+  await shot("13-rotina-forca-basica");
 });
 
 await step("histórico de auditoria registra alteração", async () => {

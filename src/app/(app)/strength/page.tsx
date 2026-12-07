@@ -1,5 +1,5 @@
 "use client";
-import { ChevronRight, Dumbbell, ListChecks, Play, Plus, Settings2, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronRight, Dumbbell, ListChecks, Play, Plus, Settings2, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { PageHeader, TrainingTabs } from "@/components/layout/page-header";
@@ -9,6 +9,7 @@ import { exerciseHistory, loadEntries, loadSummary, strengthProgress, weeklySets
 import { strengthAdherence } from "@/lib/analytics/consistency";
 import { useDataset } from "@/lib/data/hooks";
 import { WEEKDAYS_LONG, addDays, formatDate, relativeDay, startOfWeek, today, weekday } from "@/lib/dates";
+import { BASIC_STRENGTH_ROUTINE } from "@/lib/routines";
 import { fmtNum } from "@/lib/units";
 
 export default function StrengthPage() {
@@ -59,6 +60,17 @@ export default function StrengthPage() {
         }
       />
       <TrainingTabs />
+
+      {!ds.templates.some((t) => t.name === BASIC_STRENGTH_ROUTINE[0].name) && (
+        <Link href="/strength/routine" className="mb-3 flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft/40 px-4 py-3">
+          <Sparkles className="h-5 w-5 shrink-0 text-accent" />
+          <span className="flex-1 text-sm">
+            <span className="font-semibold">Nova rotina: Força Básica para Lutadores</span>
+            <span className="block text-xs text-muted">Agachamento, supino, terra, barras e remadas · com vídeos</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-subtle" />
+        </Link>
+      )}
 
       {todays.length > 0 ? (
         todays.map((tp) => {

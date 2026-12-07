@@ -159,6 +159,17 @@ await step("diário alimentar: item manual com valores ausentes", async () => {
   await shot("06-alimentacao");
 });
 
+await step("cardápio: registrar café da manhã no diário", async () => {
+  await go("/nutrition/plan");
+  await page.getByText("Seu cardápio · recomposição corporal").waitFor();
+  await page.getByRole("button", { name: "Registrar", exact: true }).first().click();
+  await toast("Café da manhã registrado");
+  await page.getByText("Ovos com pão").nth(1).waitFor();
+  await shot("14-cardapio");
+  await go("/nutrition");
+  await page.getByText("Ovo inteiro (cozido ou mexido)").waitFor();
+});
+
 await step("resumo nutricional não estima manutenção sem dados", async () => {
   await go("/nutrition/summary");
   await page.getByText("Dados insuficientes").first().waitFor();

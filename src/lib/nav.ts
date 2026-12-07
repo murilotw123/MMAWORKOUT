@@ -55,6 +55,7 @@ export function isActive(pathname: string, href: string): boolean {
 
 export const NUTRITION_TABS = [
   { href: "/nutrition", label: "Diário" },
+  { href: "/nutrition/plan", label: "Cardápio" },
   { href: "/nutrition/summary", label: "Resumo" },
   { href: "/nutrition/foods", label: "Alimentos" },
 ];

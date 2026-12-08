@@ -12,13 +12,14 @@ import { Select } from "@/components/ui/form";
 import { Badge, Button, Card, CardTitle, ErrorState, InfoNote, PageLoading, ProgressRing, SectionTitle, SourceBadge, Stat } from "@/components/ui/primitives";
 import { bodyFatProgress, derivedTargetWeight, latestMetric, leanMass, metricPoints, weightSummary } from "@/lib/analytics/body";
 import { consistencyLevel, currentStreak, loggedDays, strengthAdherence } from "@/lib/analytics/consistency";
-import { nutritionByDay, waterByDay } from "@/lib/analytics/nutrition";
+import { waterByDay } from "@/lib/analytics/nutrition";
 import { assessRecovery } from "@/lib/analytics/recovery";
 import { mean, nonNull } from "@/lib/analytics/stats";
 import { exerciseHistory, loadEntries, loadSummary, weeklyFrequency } from "@/lib/analytics/training";
 import { useDataset, useMutate, useUnits } from "@/lib/data/hooks";
 import { addDays, dateRange, diffDays, formatDate, startOfWeek, today, weekday } from "@/lib/dates";
 import { EVENT_KIND_LABELS } from "@/lib/labels";
+import { dailyRange } from "@/lib/meal-plan";
 import { usePeriod } from "@/lib/period";
 import { useSignedUrls } from "@/lib/photos";
 import { cmTo, fmtNum, kgTo } from "@/lib/units";
@@ -47,7 +48,6 @@ export default function DashboardPage() {
     const sleepVals = nonNull(ds.recovery.filter((r) => r.logged_on >= from && r.logged_on <= to).map((r) => r.sleep_hours)).map(Number);
     const lean = leanMass(ds.measurements);
     const bf = bodyFatProgress(ds.measurements, ds.profile);
-    const nut = nutritionByDay(ds.foodLogs);
     const water = waterByDay(ds.water);
     return {
       ws,
@@ -69,7 +69,6 @@ export default function DashboardPage() {
       lean,
       bf,
       derivedTarget: derivedTargetWeight(lean, ds.profile?.target_body_fat_pct ?? null),
-      nut,
       water,
       freq: weeklyFrequency(ds.sessions, ds.fights, ds.cardio, from, to),
     };
@@ -107,16 +106,6 @@ export default function DashboardPage() {
   const exData = exHist.map((h) => ({ date: h.date, value: h.bestE1rm !== null ? kgTo(h.bestE1rm, u.weight) : null }));
 
   const freqData = a.freq.map((w) => ({ x: w.week, strength: w.strength, bjj: w.bjj, muay_thai: w.muay_thai, cardio: w.cardio }));
-  const nutDays = dateRange(from, to);
-  const proteinData = nutDays.map((d) => {
-    const n = a.nut.get(d);
-    return { x: d, protein: n && n.missingProtein < n.entries ? Math.round(n.protein) : 0 };
-  });
-  const kcalData = nutDays.map((d) => {
-    const n = a.nut.get(d);
-    return { x: d, kcal: n && n.missingKcal === 0 ? Math.round(n.kcal) : 0 };
-  });
-  const hasNutrition = nutDays.some((d) => a.nut.has(d));
 
   // ---------- resumo do dia ----------
   const todayDow = weekday(t);
@@ -127,12 +116,9 @@ export default function DashboardPage() {
     ...ds.fights.filter((s) => s.performed_on === t).map((s) => ({ id: s.id, label: `${s.modality === "bjj" ? "Jiu-jitsu" : "Muay Thai"} · ${s.duration_min} min`, icon: Swords })),
     ...ds.cardio.filter((s) => s.performed_on === t).map((s) => ({ id: s.id, label: `Cardio · ${s.duration_min} min`, icon: Activity })),
   ];
-  const nToday = a.nut.get(t);
   const waterToday = a.water.get(t) ?? 0;
   const sleepToday = ds.recovery.find((r) => r.logged_on === t) ?? ds.recovery.find((r) => r.logged_on === addDays(t, -1));
   const checkinToday = ds.checkins.find((c) => c.checkin_on === t);
-  const pMin = p?.protein_target_min_g ?? null;
-  const pMax = p?.protein_target_max_g ?? null;
 
   const addWater = async (ml: number) => {
     try {
@@ -150,7 +136,7 @@ export default function DashboardPage() {
     <div className="space-y-4">
       <PageHeader
         title={p?.display_name ? `Olá, ${p.display_name.split(" ")[0]}` : "Dashboard"}
-        subtitle={p ? `Dia ${Math.max(dayN, 1)} de ~${planDays} · ${p.nutrition_phase === "observation" ? "Fase de observação alimentar" : "Plano ativo"}` : undefined}
+        subtitle={p ? `Dia ${Math.max(dayN, 1)} de ~${planDays} · Cardápio de 8 semanas` : undefined}
         action={<RecoveryBadge status={a.recovery.status} />}
       />
 
@@ -169,7 +155,7 @@ export default function DashboardPage() {
         <QuickAction icon={Scale} label="Peso" onClick={() => setWeightOpen(true)} />
         <QuickAction icon={Dumbbell} label="Treino" href="/strength" />
         <QuickAction icon={Swords} label="Luta" href="/fights?new=1" />
-        <QuickAction icon={Utensils} label="Refeição" href="/nutrition" />
+        <QuickAction icon={Utensils} label="Cardápio" href="/nutrition" />
         <QuickAction icon={Moon} label="Sono" href="/recovery?new=1" />
         <QuickAction icon={CalendarCheck} label="Check-in" href="/checkins" />
       </div>
@@ -225,14 +211,17 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <MiniMetric
-              label="Proteína"
-              value={nToday && nToday.missingProtein < nToday.entries ? `${Math.round(nToday.protein)} g` : "—"}
-              sub={pMin ? `meta ${pMin}–${pMax ?? pMin} g` : "sem meta"}
-              tone={nToday && pMin ? (nToday.protein >= pMin ? "green" : undefined) : undefined}
-              href="/nutrition"
-            />
-            <MiniMetric label="Calorias" value={nToday ? `${Math.round(nToday.kcal)}` : "—"} sub={nToday ? (nToday.missingKcal ? `${nToday.missingKcal} item(ns) sem kcal` : "registradas") : "não registradas"} href="/nutrition" />
+            <Link href="/nutrition" className="col-span-2 flex items-center gap-3 rounded-xl bg-surface-2 p-2.5">
+              <Utensils className="h-4 w-4 shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] text-subtle">Cardápio de hoje</span>
+                <span className="block truncate text-sm">
+                  {plannedTemplates.length || doneToday.length ? "Dia de treino" : "Dia de descanso"} · ~{Math.round(dailyRange(plannedTemplates.length > 0 || doneToday.length > 0).kcal[0] / 50) * 50}–
+                  {Math.round(dailyRange(plannedTemplates.length > 0 || doneToday.length > 0).kcal[1] / 50) * 50} kcal
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-subtle" />
+            </Link>
             <div className="rounded-xl bg-surface-2 p-2.5">
               <div className="flex items-center justify-between text-[11px] text-subtle">
                 Água <Droplets className="h-3.5 w-3.5" />
@@ -420,22 +409,6 @@ export default function DashboardPage() {
             </div>
           ) : (
             <ChartEmpty>Nenhuma foto de frente enviada ainda.</ChartEmpty>
-          )}
-        </Card>
-        <Card>
-          <CardTitle>Proteína diária</CardTitle>
-          {hasNutrition ? (
-            <StackedBars data={proteinData} series={[{ key: "protein", name: "Proteína", color: SERIES.strength }]} unit="g" target={pMin} />
-          ) : (
-            <ChartEmpty>Sem registros alimentares no período. Dias sem registro aparecem vazios — não como zero consumido.</ChartEmpty>
-          )}
-        </Card>
-        <Card>
-          <CardTitle>Calorias registradas</CardTitle>
-          {hasNutrition ? (
-            <StackedBars data={kcalData} series={[{ key: "kcal", name: "Calorias", color: SERIES.cardio }]} unit="kcal" target={p?.calorie_target_kcal ?? null} />
-          ) : (
-            <ChartEmpty>Sem calorias registradas no período. Nenhuma meta calórica é definida antes de haver dados suficientes.</ChartEmpty>
           )}
         </Card>
       </div>

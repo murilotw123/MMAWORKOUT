@@ -144,36 +144,20 @@ await step("sessão de jiu-jitsu", async () => {
   await shot("05-lutas");
 });
 
-await step("diário alimentar: item manual com valores ausentes", async () => {
+await step("alimentação mostra somente o cardápio", async () => {
   await go("/nutrition");
-  await page.getByRole("button", { name: "Adicionar" }).nth(1).click();
-  await page.getByRole("tab", { name: "Manual" }).click();
-  await page.getByPlaceholder("ex.: Arroz branco cozido").fill("Frango grelhado");
-  await page.getByLabel("Quantidade").fill("150");
-  await page.getByLabel("Calorias (kcal)").fill("240");
-  await page.getByLabel("Proteínas (g)").fill("45");
-  await page.getByRole("button", { name: "Adicionar", exact: true }).last().click();
-  await toast("Alimento adicionado");
-  await page.getByText("Frango grelhado").waitFor();
-  await page.getByText("240").first().waitFor();
-  await shot("06-alimentacao");
-});
-
-await step("cardápio: registrar café da manhã no diário", async () => {
-  await go("/nutrition/plan");
   await page.getByText("Seu cardápio · recomposição corporal").waitFor();
-  await page.getByRole("button", { name: "Registrar", exact: true }).first().click();
-  await toast("Café da manhã registrado");
-  await page.getByText("Ovos com pão").nth(1).waitFor();
-  await shot("14-cardapio");
-  await go("/nutrition");
-  await page.getByText("Ovo inteiro (cozido ou mexido)").waitFor();
-});
-
-await step("resumo nutricional não estima manutenção sem dados", async () => {
+  for (const t of ["Diário", "Resumo", "Alimentos"]) {
+    if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
+  }
+  if (await page.getByRole("button", { name: /Registrar/ }).count()) throw new Error("botão Registrar ainda visível");
+  await page.getByRole("button", { name: "Vitamina rápida" }).click();
+  await page.getByText("Whey protein").first().waitFor();
+  await page.getByRole("tab", { name: "Dia de descanso" }).click();
+  if (await page.getByText("Pós-treino", { exact: true }).count()) throw new Error("pós-treino aparece em dia de descanso");
+  await shot("06-cardapio");
   await go("/nutrition/summary");
-  await page.getByText("Dados insuficientes").first().waitFor();
-  await page.getByText("dias com alimentação completa", { exact: false }).first().waitFor();
+  await page.waitForURL(BASE + "/nutrition");
 });
 
 await step("água +500 ml", async () => {
@@ -334,8 +318,8 @@ await step("isolamento: segundo usuário não vê dados do primeiro", async () =
   await page.waitForURL(BASE + "/");
   await go("/strength");
   await page.getByText("Nenhum treino registrado").waitFor();
-  await go("/nutrition");
-  if (await page.getByText("Frango grelhado").count()) throw new Error("vazamento de dados entre usuários");
+  await go("/fights");
+  if (await page.getByText("Jiu-jitsu · 60 min").count()) throw new Error("vazamento de dados entre usuários");
 });
 
 await step("desktop: layout com sidebar", async () => {

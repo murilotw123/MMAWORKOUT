@@ -26,7 +26,7 @@ export const NAV: NavItem[] = [
   { href: "/body", label: "Evolução corporal", icon: Ruler, description: "Peso, medidas e fotos" },
   { href: "/strength", label: "Musculação", icon: Dumbbell, description: "Treinos, cargas e progressão" },
   { href: "/fights", label: "Lutas", icon: Swords, description: "Jiu-jitsu, Muay Thai e competições" },
-  { href: "/nutrition", label: "Alimentação", icon: Utensils, description: "Diário e macronutrientes" },
+  { href: "/nutrition", label: "Alimentação", icon: Utensils, description: "Cardápio" },
   { href: "/water", label: "Hidratação", icon: Droplets, description: "Água diária" },
   { href: "/supplements", label: "Suplementos", icon: Pill, description: "Cadastro e registro" },
   { href: "/recovery", label: "Recuperação", icon: Moon, description: "Sono, fadiga e prontidão" },
@@ -53,9 +53,3 @@ export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export const NUTRITION_TABS = [
-  { href: "/nutrition", label: "Diário" },
-  { href: "/nutrition/plan", label: "Cardápio" },
-  { href: "/nutrition/summary", label: "Resumo" },
-  { href: "/nutrition/foods", label: "Alimentos" },
-];

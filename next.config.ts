@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return ["/nutrition/plan", "/nutrition/summary", "/nutrition/foods"].map((source) => ({ source, destination: "/nutrition", permanent: false }));
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

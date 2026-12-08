@@ -9,7 +9,7 @@ import { Input, Label, Scale, Textarea } from "@/components/ui/form";
 import { Sheet, useUi } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, InfoNote, PageLoading, SectionTitle, Segmented } from "@/components/ui/primitives";
 import type { Dataset } from "@/lib/analytics/dataset";
-import { nutritionByDay, waterByDay } from "@/lib/analytics/nutrition";
+import { waterByDay } from "@/lib/analytics/nutrition";
 import { buildReport, periodForKind, reportSummaryText, reportTitle } from "@/lib/analytics/reports";
 import { useDataset, useMutate, useUnits } from "@/lib/data/hooks";
 import { addDays, formatDate, relativeDay, today } from "@/lib/dates";
@@ -75,7 +75,6 @@ function Daily({ ds }: { ds: Dataset }) {
     });
   }, [date, checkin, recovery]);
 
-  const n = nutritionByDay(ds.foodLogs.filter((f) => f.eaten_on === date)).get(date);
   const water = waterByDay(ds.water.filter((w) => w.logged_on === date)).get(date) ?? 0;
   const trainings = [
     ...ds.sessions.filter((s) => s.performed_on === date).map((s) => s.name),
@@ -176,7 +175,7 @@ function Daily({ ds }: { ds: Dataset }) {
           </Link>
           <Link href="/nutrition" className="rounded-xl bg-surface-2 p-3">
             <p className="text-[11px] text-subtle">Alimentação</p>
-            <p>{n ? `${Math.round(n.kcal)} kcal · ${Math.round(n.protein)} g prot.` : "não registrada"}</p>
+            <p>Ver cardápio</p>
           </Link>
           <Link href="/water" className="rounded-xl bg-surface-2 p-3">
             <p className="text-[11px] text-subtle">Água</p>

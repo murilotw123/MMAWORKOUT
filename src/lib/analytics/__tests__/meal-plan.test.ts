@@ -7,10 +7,10 @@ describe("cardápio de recomposição", () => {
     expect(dailyRange(false).protein[0]).toBeGreaterThanOrEqual(1.6 * 65);
   });
 
-  it("déficit moderado: dia de treino entre ~2000 e ~2800 kcal, nunca agressivo", () => {
+  it("dia de treino em torno de 2.200 kcal (±150) em qualquer combinação", () => {
     const t = dailyRange(true);
-    expect(t.kcal[0]).toBeGreaterThan(2000);
-    expect(t.kcal[1]).toBeLessThan(2800);
+    expect(t.kcal[0]).toBeGreaterThanOrEqual(2050);
+    expect(t.kcal[1]).toBeLessThanOrEqual(2350);
     expect(dailyRange(false).kcal[0]).toBeGreaterThan(1800);
   });
 

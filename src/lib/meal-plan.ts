@@ -1,5 +1,6 @@
 /**
- * Cardápio de 8 semanas — recomposição corporal para lutador (~65 kg, jiu-jitsu/Muay Thai 5+x
+* Cardápio de 8 semanas (~2.200 kcal em dia de treino) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
+ * Recomposição corporal para lutador (~65 kg, jiu-jitsu/Muay Thai 5+x
  * por semana + musculação 4x). Medidas caseiras, sem gramatura.
  *
  * Referências usadas no planejamento:
@@ -55,8 +56,8 @@ export const MEAL_PLAN: PlanMeal[] = [
     title: "Café da manhã",
     when: "Ao acordar",
     options: [
-      { id: "cafe-a", label: "Ovos com pão", items: [it("ovo", 3), it("paoFrances", 2), it("queijoMinas", 1), it("fruta", 1)], tip: "Café preto ou com pouco açúcar à vontade." },
-      { id: "cafe-b", label: "Pão integral e ovos", items: [it("ovo", 3), it("paoIntegral", 3), it("banana", 1), it("leite", 1)] },
+      { id: "cafe-a", label: "Ovos com pão", items: [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)], tip: "Café preto ou com pouco açúcar à vontade." },
+      { id: "cafe-b", label: "Pão integral e ovos", items: [it("ovo", 3), it("paoIntegral", 2), it("banana", 1), it("leite", 1)] },
       { id: "cafe-c", label: "Vitamina rápida", items: [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 3), it("pastaAmendoim", 1)], tip: "Bata tudo no liquidificador." },
     ],
   },
@@ -66,8 +67,8 @@ export const MEAL_PLAN: PlanMeal[] = [
     title: "Almoço",
     when: "Prato montado: metade salada, 1/4 proteína, 1/4 carboidrato",
     options: [
-      { id: "almoco-a", label: "Arroz, feijão e frango", items: [it("arroz", 5), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)] },
-      { id: "almoco-b", label: "Arroz, feijão e carne moída", items: [it("arroz", 5), it("feijao", 1), it("patinho", 4), it("salada", 1), it("azeite", 1)] },
+      { id: "almoco-a", label: "Arroz, feijão e frango", items: [it("arroz", 4), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)] },
+      { id: "almoco-b", label: "Arroz, feijão e carne moída", items: [it("arroz", 4), it("feijao", 1), it("patinho", 4), it("salada", 1), it("azeite", 1)] },
       { id: "almoco-c", label: "Macarrão com frango", items: [it("macarrao", 2), it("frango", 1), it("salada", 1), it("azeite", 1)] },
     ],
   },
@@ -78,8 +79,8 @@ export const MEAL_PLAN: PlanMeal[] = [
     when: "1 a 2 h antes da luta/musculação — prioridade é carboidrato",
     options: [
       { id: "pre-a", label: "Pão com pasta de amendoim", items: [it("paoIntegral", 2), it("pastaAmendoim", 1), it("banana", 1)] },
-      { id: "pre-b", label: "Tapioca com ovo", items: [it("tapioca", 1), it("ovo", 2), it("fruta", 1)] },
-      { id: "pre-c", label: "Iogurte com aveia e mel", items: [it("iogurte", 1), it("aveia", 3), it("mel", 1), it("banana", 1)] },
+      { id: "pre-b", label: "Tapioca com ovo + iogurte", items: [it("tapioca", 1), it("ovo", 1), it("iogurte", 1)] },
+      { id: "pre-c", label: "Iogurte com aveia e mel", items: [it("iogurte", 1), it("aveia", 2), it("mel", 1), it("banana", 1)] },
     ],
   },
   {
@@ -90,7 +91,7 @@ export const MEAL_PLAN: PlanMeal[] = [
     trainingOnly: true,
     options: [
       { id: "pos-a", label: "Whey com fruta", items: [it("whey", 1), it("banana", 1)], tip: "Sem whey: 1 copo de leite + 2 ovos." },
-      { id: "pos-b", label: "Leite com whey e aveia", items: [it("leite", 1), it("whey", 1), it("aveia", 2)] },
+      { id: "pos-b", label: "Leite com whey", items: [it("leite", 1), it("whey", 1)] },
     ],
   },
   {
@@ -101,7 +102,7 @@ export const MEAL_PLAN: PlanMeal[] = [
     options: [
       { id: "jantar-a", label: "Peixe com batata-doce", items: [it("peixe", 1), it("batataDoce", 1), it("feijao", 1), it("salada", 1), it("azeite", 1)] },
       { id: "jantar-b", label: "Arroz, feijão e frango", items: [it("arroz", 4), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)] },
-      { id: "jantar-c", label: "Omelete reforçada", items: [it("ovo", 3), it("queijoMinas", 1), it("paoFrances", 1), it("salada", 1), it("azeite", 1)], tip: "Para dias sem tempo de cozinhar." },
+      { id: "jantar-c", label: "Omelete reforçada", items: [it("ovo", 3), it("queijoMinas", 1), it("paoFrances", 1), it("salada", 1)], tip: "Para dias sem tempo de cozinhar." },
     ],
   },
   {
@@ -135,13 +136,15 @@ export function dailyRange(trainingDay: boolean) {
   };
 }
 
+export const PLAN_TARGET_KCAL = 2200;
+
 export const PLAN_GUIDELINES = [
-  "Duração: 8 semanas. Objetivo: perder gordura devagar (≈ 0,25–0,5 kg/semana na média de 7 dias) mantendo força e rendimento no tatame.",
-  "Proteína em todas as refeições (≈ 1,8–2,4 g/kg/dia), espalhada a cada 3–4 h.",
-  "Carboidrato concentrado antes e depois dos treinos. Em dia de descanso, pule o pós-treino.",
-  "Troque opções à vontade dentro da mesma refeição — os totais ficam parecidos.",
-  "Água ao longo do dia; em dia de luta, beba mais.",
-  "A cada 2 semanas, olhe a média de peso e a cintura no app: caindo rápido demais (> 0,7 kg/semana) ou rendimento caindo → acrescente 1 porção de carboidrato por dia. Parado por 3 semanas → tire 1 porção.",
+  "Meta: ~2.200 kcal em dia de treino (≈ 2.000 em dia de descanso, sem o pós-treino). Proteína alta em todas as refeições.",
+  "Objetivo: categoria Pluma IBJJF (até 64,00 kg COM kimono). O kimono pesa ~1,5–2,3 kg → peso corporal na pesagem ≈ 62 kg.",
+  "Peso de rotina: ~63 kg, forte. Perder devagar (≈ 0,25–0,5 kg/semana na média de 7 dias) para não perder força.",
+  "A pesagem é poucos minutos antes da luta: não dá para desidratar e recuperar. Chegue a ~62,5 kg uma semana antes; na última semana só reduza sal e volume de comida.",
+  "Carboidrato concentrado antes e depois dos treinos. Troque opções à vontade dentro da mesma refeição.",
+  "A cada 2 semanas: peso caindo > 0,7 kg/semana ou força caindo → +1 porção de carboidrato por dia. Parado por 3 semanas → −1 porção.",
 ];
 
 export const PLAN_SOURCES = [
@@ -150,4 +153,5 @@ export const PLAN_SOURCES = [
   { label: "Revisão de consensos sobre composição corporal em atletas (2025)", url: "https://eprints.leedsbeckett.ac.uk/id/eprint/12325/1/DietaryRecommendationsForBodyMassAndCompositionManipulationInMaleAndFemaleAthletesAScopingReviewPV-BACKHOUSE.pdf" },
   { label: "Nutrition, supplementation and weight reduction in combat sports (2021)", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8334642/" },
   { label: "Tabela TACO — ovo cozido", url: "https://www.tabelatacoonline.com.br/tabela-nutricional/ibge/ovo-de-galinha-cozidoa" },
+  { label: "IBJJF — tabela de pesos com kimono (adulto)", url: "https://ibjjf.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBc2NXIiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--0eca45ba983edabee9f66bd570011d185197dcee/tabela-gi-kg-opens.pdf" },
 ];

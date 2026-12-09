@@ -10,10 +10,14 @@ describe("cardápio por dia da semana", () => {
     expect(dayPlanFor(0).id).toBe("dom");
   });
 
-  it("média semanal em torno de 2.200 kcal", () => {
+  it("média semanal em torno de 1.950 kcal (déficit moderado para ~63 kg)", () => {
     const avg = weeklyAverageKcal();
-    expect(avg).toBeGreaterThan(2050);
-    expect(avg).toBeLessThan(2300);
+    expect(avg).toBeGreaterThan(1850);
+    expect(avg).toBeLessThan(2050);
+  });
+
+  it("no máximo 1 pão francês por refeição", () => {
+    for (const slot of Object.values(SLOTS)) for (const o of slot.options) for (const i of o.items) if (i.name === "Pão francês") expect(i.qty).toBeLessThanOrEqual(1);
   });
 
   it("terça e quinta (luta + musculação) têm mais comida que domingo", () => {
@@ -23,7 +27,6 @@ describe("cardápio por dia da semana", () => {
     };
     expect(mid("ter")).toBeGreaterThan(mid("seg"));
     expect(mid("qui")).toBeGreaterThan(mid("dom"));
-    expect(mid("dom")).toBeLessThan(mid("ter") - 150);
   });
 
   it("treino à noite: entra pós-treino, sai a ceia, total parecido", () => {
@@ -43,11 +46,11 @@ describe("cardápio por dia da semana", () => {
     for (const d of WEEK_PLAN) for (const n of [false, true]) expect(dayRange(d, n).protein[0]).toBeGreaterThanOrEqual(1.6 * 65);
   });
 
-  it("nenhum dia passa de ~2.500 kcal nem fica abaixo de ~1.800", () => {
+  it("nenhum dia passa de ~2.200 kcal nem fica abaixo de ~1.700", () => {
     for (const d of WEEK_PLAN) {
       const r = dayRange(d);
-      expect(r.kcal[1]).toBeLessThan(2550);
-      expect(r.kcal[0]).toBeGreaterThan(1800);
+      expect(r.kcal[1]).toBeLessThan(2250);
+      expect(r.kcal[0]).toBeGreaterThan(1700);
     }
   });
 

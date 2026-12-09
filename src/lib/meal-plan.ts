@@ -1,5 +1,5 @@
 /**
-* Cardápio de 8 semanas por dia da semana (média ~2.200 kcal) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
+* Cardápio de 8 semanas por dia da semana (média ~1.950 kcal) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
  * Recomposição corporal para lutador (~65 kg, jiu-jitsu/Muay Thai 5+x
  * por semana + musculação 4x). Medidas caseiras, sem gramatura.
  *
@@ -71,9 +71,9 @@ export const SLOTS = {
   cafePos: {
     title: "Café da manhã (pós-treino)",
     options: [
-      opt("cafepos-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 2), it("queijoMinas", 1), it("fruta", 1)], "Treinou em jejum: coma assim que chegar. Café com leite pode."),
-      opt("cafepos-b", "Pão integral, ovos e queijo", [it("ovo", 3), it("paoIntegral", 3), it("queijoMinas", 1), it("banana", 1), it("leite", 1)]),
-      opt("cafepos-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 2), it("aveia", 3), it("pastaAmendoim", 1)], "A mais rápida para depois do treino. Bata tudo no liquidificador."),
+      opt("cafepos-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)], "Treinou em jejum: coma assim que chegar. Café com leite pode."),
+      opt("cafepos-b", "Pão integral, ovos e queijo", [it("ovo", 3), it("paoIntegral", 2), it("queijoMinas", 1), it("fruta", 1)]),
+      opt("cafepos-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 2), it("pastaAmendoim", 1)], "A mais rápida para depois do treino. Bata tudo no liquidificador."),
     ],
   },
   cafe: {
@@ -81,11 +81,11 @@ export const SLOTS = {
     options: [
       opt("cafe-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)]),
       opt("cafe-b", "Pão integral e ovos", [it("ovo", 3), it("paoIntegral", 2), it("banana", 1), it("leite", 1)]),
-      opt("cafe-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 3), it("pastaAmendoim", 1)], "Bata tudo no liquidificador."),
+      opt("cafe-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 2), it("pastaAmendoim", 1)], "Bata tudo no liquidificador."),
     ],
   },
   almoco: { title: "Almoço", options: ALMOCO(4, 2, "almoco") },
-  almocoPos: { title: "Almoço (pós-musculação)", options: ALMOCO(7, 3, "almocopos") },
+  almocoPos: { title: "Almoço (pós-musculação)", options: ALMOCO(5, 2, "almocopos") },
   lanche: { title: "Lanche da tarde", options: LANCHE },
   pos: {
     title: "Pós-treino",
@@ -191,7 +191,6 @@ export const WEEK_PLAN: DayPlan[] = [
       { slot: "lanche", when: "1–2 h antes da musculação (pré-treino)" },
       { slot: "pos", when: "Logo depois da musculação" },
       { slot: "jantar", when: "Jantar, quando chegar em casa" },
-      { slot: "ceia", when: "Antes de dormir, se tiver fome" },
     ],
   },
   {
@@ -207,7 +206,6 @@ export const WEEK_PLAN: DayPlan[] = [
       { slot: "lanche", when: "1–2 h antes da musculação" },
       { slot: "pos", when: "Logo depois da musculação" },
       { slot: "jantar", when: "Jantar" },
-      { slot: "ceia", when: "Antes de dormir, se tiver fome" },
     ],
   },
   {
@@ -265,17 +263,17 @@ export function sumItems(items: PlanItem[]) {
   );
 }
 
-export const PLAN_TARGET_KCAL = 2200;
+export const PLAN_TARGET_KCAL = 1950;
 
 export const PLAN_GUIDELINES = [
-  "Média da semana ≈ 2.200 kcal: mais comida nos dias pesados (terça e quinta), menos no domingo. Proteína alta em todas as refeições.",
-  "Objetivo: categoria Pluma IBJJF (até 64,00 kg COM kimono). O kimono pesa ~1,5–2,3 kg → peso corporal na pesagem ≈ 62 kg; peso de rotina ~63 kg, forte.",
-  "Perder devagar (≈ 0,25–0,5 kg/semana na média de 7 dias) para não perder força. Pesagem é minutos antes da luta: nada de desidratação.",
-  "Luta às 7h em jejum: não precisa de pré-treino. Água antes e um café reforçado logo depois. Se sentir fraqueza no treino, leve 1 banana ou um café com 1 colher de mel no caminho.",
-  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: o lanche vira pré-treino, entra o pós-treino e a ceia sai — o total do dia fica parecido.",
-  "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Não precisa comer a mais.",
-  "Refeição livre: 1 por semana (de preferência domingo), no lugar do almoço ou jantar. Nunca nas 2 semanas antes do campeonato.",
-  "A cada 2 semanas: peso caindo > 0,7 kg/semana ou força caindo → +1 porção de carboidrato por dia. Parado por 3 semanas → −1 porção.",
+  "Média da semana ≈ 1.950 kcal, com proteína alta em todas as refeições (segura o músculo enquanto o peso desce).",
+  "Peso: rotina entre 63 e 64 kg (média de 7 dias no app); ~62 kg na semana da competição. Categoria Pluma IBJJF = 64,00 kg COM kimono (~1,5–2,3 kg).",
+  "Ritmo: ≈ 0,3–0,5 kg por semana. Pesagem é minutos antes da luta: nada de desidratação — chegue perto de 62 kg na semana anterior.",
+  "Barriga estufada: 1 pão por refeição, menos sal e embutidos, coma devagar, sem refrigerante; feijão e aveia em porções pequenas. Inchaço some em poucos dias — gordura, só com semanas.",
+  "Luta às 7h em jejum: só água antes; café reforçado logo depois. Se sentir fraqueza, leve 1 banana ou café com 1 colher de mel.",
+  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: o lanche vira pré-treino, entra o pós-treino e a ceia sai.",
+  "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Refeição livre: 1 por semana (domingo), nunca nas 2 semanas antes do campeonato.",
+  "A cada 2 semanas: peso caindo > 0,7 kg/semana ou força caindo → +1 porção de carboidrato por dia. Parado por 2 semanas → −1 porção.",
 ];
 
 export const PLAN_SOURCES = [

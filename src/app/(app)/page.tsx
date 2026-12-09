@@ -19,7 +19,7 @@ import { exerciseHistory, loadEntries, loadSummary, weeklyFrequency } from "@/li
 import { useDataset, useMutate, useUnits } from "@/lib/data/hooks";
 import { addDays, dateRange, diffDays, formatDate, startOfWeek, today, weekday } from "@/lib/dates";
 import { EVENT_KIND_LABELS } from "@/lib/labels";
-import { dailyRange } from "@/lib/meal-plan";
+import { dayPlanFor, dayRange } from "@/lib/meal-plan";
 import { usePeriod } from "@/lib/period";
 import { useSignedUrls } from "@/lib/photos";
 import { cmTo, fmtNum, kgTo } from "@/lib/units";
@@ -216,8 +216,7 @@ export default function DashboardPage() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] text-subtle">Cardápio de hoje</span>
                 <span className="block truncate text-sm">
-                  {plannedTemplates.length || doneToday.length ? "Dia de treino" : "Dia de descanso"} · ~{Math.round(dailyRange(plannedTemplates.length > 0 || doneToday.length > 0).kcal[0] / 50) * 50}–
-                  {Math.round(dailyRange(plannedTemplates.length > 0 || doneToday.length > 0).kcal[1] / 50) * 50} kcal
+                  {dayPlanFor(todayDow).label} · ~{Math.round(dayRange(dayPlanFor(todayDow)).kcal[0] / 50) * 50}–{Math.round(dayRange(dayPlanFor(todayDow)).kcal[1] / 50) * 50} kcal
                 </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-subtle" />

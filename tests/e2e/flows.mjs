@@ -146,15 +146,22 @@ await step("sessão de jiu-jitsu", async () => {
 
 await step("alimentação mostra somente o cardápio", async () => {
   await go("/nutrition");
-  await page.getByText("Seu cardápio · recomposição corporal").waitFor();
+  await page.getByText(/Cardápio por dia da semana/).waitFor();
   for (const t of ["Diário", "Resumo", "Alimentos"]) {
     if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
   }
   if (await page.getByRole("button", { name: /Registrar/ }).count()) throw new Error("botão Registrar ainda visível");
   await page.getByRole("button", { name: "Vitamina rápida" }).click();
   await page.getByText("Whey protein").first().waitFor();
-  await page.getByRole("tab", { name: "Dia de descanso" }).click();
-  if (await page.getByText("Pós-treino", { exact: true }).count()) throw new Error("pós-treino aparece em dia de descanso");
+  await page.getByRole("button", { name: "Dom", exact: true }).click();
+  await page.getByText("Cardio leve (30–40 min)").first().waitFor();
+  if (await page.getByText("Pós-treino", { exact: true }).count()) throw new Error("pós-treino aparece no domingo");
+  await page.getByRole("button", { name: "Ter", exact: true }).click();
+  await page.getByText("Almoço (pós-musculação)").waitFor();
+  await page.getByRole("button", { name: "Seg", exact: true }).click();
+  await page.getByRole("switch").click();
+  await page.getByText("Pós-treino", { exact: true }).waitFor();
+  await page.getByText("1–2 h antes do treino da noite (pré-treino)").waitFor();
   await shot("06-cardapio");
   await go("/nutrition/summary");
   await page.waitForURL(BASE + "/nutrition");

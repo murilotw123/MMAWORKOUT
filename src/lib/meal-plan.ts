@@ -1,5 +1,5 @@
 /**
-* Cardápio de 8 semanas (~2.200 kcal em dia de treino) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
+* Cardápio de 8 semanas por dia da semana (média ~2.200 kcal) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
  * Recomposição corporal para lutador (~65 kg, jiu-jitsu/Muay Thai 5+x
  * por semana + musculação 4x). Medidas caseiras, sem gramatura.
  *
@@ -14,7 +14,6 @@
  */
 export type PlanItem = { name: string; qty: number; unit: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number };
 export type PlanOption = { id: string; label: string; items: PlanItem[]; tip?: string };
-export type PlanMeal = { key: string; meal: string; title: string; when: string; options: PlanOption[]; trainingOnly?: boolean };
 
 // Porções caseiras de referência (valores por porção)
 const F = {
@@ -49,74 +48,216 @@ const it = (k: FoodKey, qty: number): PlanItem => {
   return { name: f.name, qty, unit: f.unit, kcal: f.kcal * qty, protein_g: f.protein_g * qty, carbs_g: f.carbs_g * qty, fat_g: f.fat_g * qty };
 };
 
-export const MEAL_PLAN: PlanMeal[] = [
-  {
-    key: "breakfast",
-    meal: "breakfast",
+// ---------------------------------------------------------------------------
+// Biblioteca de refeições (opções equivalentes dentro de cada tipo)
+// ---------------------------------------------------------------------------
+type Slot = { title: string; options: PlanOption[] };
+
+const opt = (id: string, label: string, items: PlanItem[], tip?: string): PlanOption => ({ id, label, items, tip });
+
+const ALMOCO = (arroz: number, macarrao: number, tag: string): PlanOption[] => [
+  opt(`${tag}-a`, "Arroz, feijão e frango", [it("arroz", arroz), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)]),
+  opt(`${tag}-b`, "Arroz, feijão e carne moída", [it("arroz", arroz), it("feijao", 1), it("patinho", 4), it("salada", 1), it("azeite", 1)]),
+  opt(`${tag}-c`, "Macarrão com frango", [it("macarrao", macarrao), it("frango", 1), it("salada", 1), it("azeite", 1)]),
+];
+
+const LANCHE: PlanOption[] = [
+  opt("lanche-a", "Pão com ovo e banana", [it("paoIntegral", 2), it("ovo", 1), it("banana", 1)], "Pode trocar o ovo por 1 colher de pasta de amendoim ou 1 fatia de queijo."),
+  opt("lanche-b", "Tapioca com ovo + iogurte", [it("tapioca", 1), it("ovo", 1), it("iogurte", 1)]),
+  opt("lanche-c", "Iogurte com aveia e mel", [it("iogurte", 1), it("aveia", 2), it("mel", 1), it("banana", 1)]),
+];
+
+export const SLOTS = {
+  preCedo: {
+    title: "Pré-treino leve",
+    options: [
+      opt("precedo-a", "Banana com aveia", [it("banana", 1), it("aveia", 2)], "Só para ter gás. Café preto pode."),
+      opt("precedo-b", "Pão com mel", [it("paoIntegral", 2), it("mel", 1)]),
+    ],
+  },
+  cafe: {
     title: "Café da manhã",
-    when: "Ao acordar",
     options: [
-      { id: "cafe-a", label: "Ovos com pão", items: [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)], tip: "Café preto ou com pouco açúcar à vontade." },
-      { id: "cafe-b", label: "Pão integral e ovos", items: [it("ovo", 3), it("paoIntegral", 2), it("banana", 1), it("leite", 1)] },
-      { id: "cafe-c", label: "Vitamina rápida", items: [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 3), it("pastaAmendoim", 1)], tip: "Bata tudo no liquidificador." },
+      opt("cafe-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)]),
+      opt("cafe-b", "Pão integral e ovos", [it("ovo", 3), it("paoIntegral", 2), it("banana", 1), it("leite", 1)]),
+      opt("cafe-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 3), it("pastaAmendoim", 1)], "Bata tudo no liquidificador."),
     ],
   },
-  {
-    key: "lunch",
-    meal: "lunch",
-    title: "Almoço",
-    when: "Prato montado: metade salada, 1/4 proteína, 1/4 carboidrato",
-    options: [
-      { id: "almoco-a", label: "Arroz, feijão e frango", items: [it("arroz", 4), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)] },
-      { id: "almoco-b", label: "Arroz, feijão e carne moída", items: [it("arroz", 4), it("feijao", 1), it("patinho", 4), it("salada", 1), it("azeite", 1)] },
-      { id: "almoco-c", label: "Macarrão com frango", items: [it("macarrao", 2), it("frango", 1), it("salada", 1), it("azeite", 1)] },
-    ],
-  },
-  {
-    key: "pre",
-    meal: "snack",
-    title: "Lanche pré-treino",
-    when: "1 a 2 h antes da luta/musculação — prioridade é carboidrato",
-    options: [
-      { id: "pre-a", label: "Pão com pasta de amendoim", items: [it("paoIntegral", 2), it("pastaAmendoim", 1), it("banana", 1)] },
-      { id: "pre-b", label: "Tapioca com ovo + iogurte", items: [it("tapioca", 1), it("ovo", 1), it("iogurte", 1)] },
-      { id: "pre-c", label: "Iogurte com aveia e mel", items: [it("iogurte", 1), it("aveia", 2), it("mel", 1), it("banana", 1)] },
-    ],
-  },
-  {
-    key: "post",
-    meal: "Pós-treino",
+  almoco: { title: "Almoço", options: ALMOCO(4, 2, "almoco") },
+  almocoPos: { title: "Almoço (pós-musculação)", options: ALMOCO(7, 3, "almocopos") },
+  lanche: { title: "Lanche da tarde", options: LANCHE },
+  pos: {
     title: "Pós-treino",
-    when: "Logo após o último treino do dia (só em dia de treino)",
-    trainingOnly: true,
     options: [
-      { id: "pos-a", label: "Whey com fruta", items: [it("whey", 1), it("banana", 1)], tip: "Sem whey: 1 copo de leite + 2 ovos." },
-      { id: "pos-b", label: "Leite com whey", items: [it("leite", 1), it("whey", 1)] },
+      opt("pos-a", "Whey com fruta", [it("whey", 1), it("banana", 1)], "Sem whey: 1 copo de leite + 2 ovos."),
+      opt("pos-b", "Leite com whey", [it("leite", 1), it("whey", 1)]),
     ],
   },
-  {
-    key: "dinner",
-    meal: "dinner",
+  jantar: {
     title: "Jantar",
-    when: "Mesmo modelo de prato do almoço",
     options: [
-      { id: "jantar-a", label: "Peixe com batata-doce", items: [it("peixe", 1), it("batataDoce", 1), it("feijao", 1), it("salada", 1), it("azeite", 1)] },
-      { id: "jantar-b", label: "Arroz, feijão e frango", items: [it("arroz", 4), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)] },
-      { id: "jantar-c", label: "Omelete reforçada", items: [it("ovo", 3), it("queijoMinas", 1), it("paoFrances", 1), it("salada", 1)], tip: "Para dias sem tempo de cozinhar." },
+      opt("jantar-a", "Peixe com batata-doce", [it("peixe", 1), it("batataDoce", 1), it("feijao", 1), it("salada", 1), it("azeite", 1)]),
+      opt("jantar-b", "Arroz, feijão e frango", [it("arroz", 4), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)]),
+      opt("jantar-c", "Omelete reforçada", [it("ovo", 3), it("queijoMinas", 1), it("paoFrances", 1), it("salada", 1)], "Para dias sem tempo de cozinhar."),
+    ],
+  },
+  ceia: {
+    title: "Ceia",
+    options: [
+      opt("ceia-a", "Iogurte com aveia", [it("iogurte", 1), it("aveia", 2)]),
+      opt("ceia-b", "Leite com castanhas", [it("leite", 1), it("castanhas", 1)]),
+      opt("ceia-c", "Atum com pão", [it("atum", 1), it("paoIntegral", 1)]),
+    ],
+  },
+} satisfies Record<string, Slot>;
+
+export type SlotKey = keyof typeof SLOTS;
+
+// ---------------------------------------------------------------------------
+// Semana: cada dia com a ordem das refeições encaixada nos treinos
+// ---------------------------------------------------------------------------
+export type DayMeal = {
+  slot: SlotKey;
+  /** Quando comer, em relação aos treinos do dia. */
+  when: string;
+  /** Aparece só quando há treino à noite (dias com noite opcional). */
+  nightOnly?: boolean;
+  /** Some quando há treino à noite. */
+  noNight?: boolean;
+  /** Texto alternativo de "when" quando há treino à noite. */
+  whenNight?: string;
+};
+
+export type DayPlan = {
+  id: string;
+  weekday: number; // 0 = domingo
+  label: string;
+  trainings: string[];
+  intensity: "alta" | "média" | "leve";
+  nightOptional?: boolean;
+  note?: string;
+  meals: DayMeal[];
+};
+
+const DIA_LUTA_MANHA = (id: string, weekday: number, label: string): DayPlan => ({
+  id,
+  weekday,
+  label,
+  trainings: ["Jiu-jitsu de manhã", "Jiu-jitsu à noite (às vezes)"],
+  intensity: "média",
+  nightOptional: true,
+  meals: [
+    { slot: "preCedo", when: "30–60 min antes do jiu-jitsu da manhã" },
+    { slot: "cafe", when: "Logo depois do treino da manhã (é o seu pós-treino)" },
+    { slot: "almoco", when: "Almoço normal" },
+    { slot: "lanche", when: "Meio da tarde", whenNight: "1–2 h antes do treino da noite (pré-treino)" },
+    { slot: "pos", when: "Logo depois do treino da noite", nightOnly: true },
+    { slot: "jantar", when: "Jantar", whenNight: "Depois do pós-treino, quando chegar em casa" },
+    { slot: "ceia", when: "Antes de dormir, se tiver fome", noNight: true },
+  ],
+});
+
+const DIA_DUPLO = (id: string, weekday: number, label: string, treino: string): DayPlan => ({
+  id,
+  weekday,
+  label,
+  trainings: ["Muay Thai + Jiu-jitsu de manhã", `Musculação ao meio-dia (${treino})`],
+  intensity: "alta",
+  note: "Dia mais pesado da semana: o almoço vem com mais carboidrato para recuperar.",
+  meals: [
+    { slot: "preCedo", when: "30–60 min antes da luta da manhã" },
+    { slot: "cafe", when: "Logo depois da luta — também abastece a musculação do meio-dia" },
+    { slot: "almocoPos", when: "Depois da musculação (é o seu pós-treino)" },
+    { slot: "lanche", when: "Meio da tarde" },
+    { slot: "jantar", when: "Jantar" },
+    { slot: "ceia", when: "Antes de dormir, se tiver fome" },
+  ],
+});
+
+export const WEEK_PLAN: DayPlan[] = [
+  DIA_LUTA_MANHA("seg", 1, "Segunda"),
+  DIA_DUPLO("ter", 2, "Terça", "A · Agachamento"),
+  DIA_LUTA_MANHA("qua", 3, "Quarta"),
+  DIA_DUPLO("qui", 4, "Quinta", "B · Supino"),
+  {
+    id: "sex",
+    weekday: 5,
+    label: "Sexta",
+    trainings: ["Musculação à noite (C · Terra)", "Cardio leve (opcional)"],
+    intensity: "média",
+    note: "Cardio leve: 30–40 min de caminhada rápida ou bike, de manhã ou antes da musculação. Não precisa comer a mais.",
+    meals: [
+      { slot: "cafe", when: "Café da manhã" },
+      { slot: "almoco", when: "Almoço" },
+      { slot: "lanche", when: "1–2 h antes da musculação (pré-treino)" },
+      { slot: "pos", when: "Logo depois da musculação" },
+      { slot: "jantar", when: "Jantar, quando chegar em casa" },
+      { slot: "ceia", when: "Antes de dormir, se tiver fome" },
     ],
   },
   {
-    key: "supper",
-    meal: "supper",
-    title: "Ceia",
-    when: "Antes de dormir, se tiver fome",
-    options: [
-      { id: "ceia-a", label: "Iogurte com aveia", items: [it("iogurte", 1), it("aveia", 2)] },
-      { id: "ceia-b", label: "Leite com castanhas", items: [it("leite", 1), it("castanhas", 1)] },
-      { id: "ceia-c", label: "Atum com pão", items: [it("atum", 1), it("paoIntegral", 1)] },
+    id: "sab",
+    weekday: 6,
+    label: "Sábado",
+    trainings: ["Musculação (D · Desenvolvimento)", "Cardio leve (opcional)"],
+    intensity: "média",
+    note: "Encaixe o lanche 1–2 h antes da musculação e o pós-treino logo depois, no horário que treinar. Cardio leve de 30–40 min.",
+    meals: [
+      { slot: "cafe", when: "Café da manhã" },
+      { slot: "almoco", when: "Almoço" },
+      { slot: "lanche", when: "1–2 h antes da musculação" },
+      { slot: "pos", when: "Logo depois da musculação" },
+      { slot: "jantar", when: "Jantar" },
+      { slot: "ceia", when: "Antes de dormir, se tiver fome" },
+    ],
+  },
+  {
+    id: "dom",
+    weekday: 0,
+    label: "Domingo",
+    trainings: ["Cardio leve (30–40 min)"],
+    intensity: "leve",
+    note: "Dia de recuperação: 4–5 refeições, sem pré nem pós-treino. Boa hora para a refeição livre da semana (no lugar do almoço ou jantar).",
+    meals: [
+      { slot: "cafe", when: "Café da manhã" },
+      { slot: "almoco", when: "Almoço" },
+      { slot: "lanche", when: "Meio da tarde" },
+      { slot: "jantar", when: "Jantar" },
+      { slot: "ceia", when: "Antes de dormir, se tiver fome" },
     ],
   },
 ];
+
+export function dayPlanFor(weekday: number): DayPlan {
+  return WEEK_PLAN.find((d) => d.weekday === weekday) ?? WEEK_PLAN[0];
+}
+
+/** Refeições do dia, considerando treino à noite (quando opcional). */
+export function mealsOfDay(day: DayPlan, night: boolean): (DayMeal & { whenShown: string })[] {
+  return day.meals
+    .filter((m) => (night ? !m.noNight : !m.nightOnly))
+    .map((m) => ({ ...m, whenShown: night && m.whenNight ? m.whenNight : m.when }));
+}
+
+/** Faixa estimada do dia (menor e maior opção de cada refeição). */
+export function dayRange(day: DayPlan, night = false) {
+  const meals = mealsOfDay(day, night);
+  const totals = meals.map((m) => SLOTS[m.slot].options.map((o) => sumItems(o.items)));
+  const pick = (fn: (...n: number[]) => number, k: "kcal" | "protein_g") => totals.reduce((s, opts) => s + fn(...opts.map((o) => o[k])), 0);
+  return {
+    kcal: [pick(Math.min, "kcal"), pick(Math.max, "kcal")] as [number, number],
+    protein: [pick(Math.min, "protein_g"), pick(Math.max, "protein_g")] as [number, number],
+  };
+}
+
+/** Média semanal estimada (ponto médio de cada dia, sem treinos noturnos opcionais). */
+export function weeklyAverageKcal(): number {
+  const mids = WEEK_PLAN.map((d) => {
+    const r = dayRange(d);
+    return (r.kcal[0] + r.kcal[1]) / 2;
+  });
+  return mids.reduce((a, b) => a + b, 0) / mids.length;
+}
 
 export function sumItems(items: PlanItem[]) {
   return items.reduce(
@@ -125,25 +266,15 @@ export function sumItems(items: PlanItem[]) {
   );
 }
 
-/** Faixa diária estimada (menor e maior opção de cada refeição). */
-export function dailyRange(trainingDay: boolean) {
-  const meals = MEAL_PLAN.filter((m) => trainingDay || !m.trainingOnly);
-  const totals = meals.map((m) => m.options.map((o) => sumItems(o.items)));
-  const pick = (fn: (a: number, b: number) => number, k: "kcal" | "protein_g") => totals.reduce((s, opts) => s + opts.map((o) => o[k]).reduce((x, y) => fn(x, y)), 0);
-  return {
-    kcal: [pick(Math.min, "kcal"), pick(Math.max, "kcal")] as [number, number],
-    protein: [pick(Math.min, "protein_g"), pick(Math.max, "protein_g")] as [number, number],
-  };
-}
-
 export const PLAN_TARGET_KCAL = 2200;
 
 export const PLAN_GUIDELINES = [
-  "Meta: ~2.200 kcal em dia de treino (≈ 2.000 em dia de descanso, sem o pós-treino). Proteína alta em todas as refeições.",
-  "Objetivo: categoria Pluma IBJJF (até 64,00 kg COM kimono). O kimono pesa ~1,5–2,3 kg → peso corporal na pesagem ≈ 62 kg.",
-  "Peso de rotina: ~63 kg, forte. Perder devagar (≈ 0,25–0,5 kg/semana na média de 7 dias) para não perder força.",
-  "A pesagem é poucos minutos antes da luta: não dá para desidratar e recuperar. Chegue a ~62,5 kg uma semana antes; na última semana só reduza sal e volume de comida.",
-  "Carboidrato concentrado antes e depois dos treinos. Troque opções à vontade dentro da mesma refeição.",
+  "Média da semana ≈ 2.200 kcal: mais comida nos dias pesados (terça e quinta), menos no domingo. Proteína alta em todas as refeições.",
+  "Objetivo: categoria Pluma IBJJF (até 64,00 kg COM kimono). O kimono pesa ~1,5–2,3 kg → peso corporal na pesagem ≈ 62 kg; peso de rotina ~63 kg, forte.",
+  "Perder devagar (≈ 0,25–0,5 kg/semana na média de 7 dias) para não perder força. Pesagem é minutos antes da luta: nada de desidratação.",
+  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: o lanche vira pré-treino, entra o pós-treino e a ceia sai — o total do dia fica parecido.",
+  "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Não precisa comer a mais.",
+  "Refeição livre: 1 por semana (de preferência domingo), no lugar do almoço ou jantar. Nunca nas 2 semanas antes do campeonato.",
   "A cada 2 semanas: peso caindo > 0,7 kg/semana ou força caindo → +1 porção de carboidrato por dia. Parado por 3 semanas → −1 porção.",
 ];
 

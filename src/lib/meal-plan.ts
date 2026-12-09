@@ -68,11 +68,12 @@ const LANCHE: PlanOption[] = [
 ];
 
 export const SLOTS = {
-  preCedo: {
-    title: "Pré-treino leve",
+  cafePos: {
+    title: "Café da manhã (pós-treino)",
     options: [
-      opt("precedo-a", "Banana com aveia", [it("banana", 1), it("aveia", 2)], "Só para ter gás. Café preto pode."),
-      opt("precedo-b", "Pão com mel", [it("paoIntegral", 2), it("mel", 1)]),
+      opt("cafepos-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 2), it("queijoMinas", 1), it("fruta", 1)], "Treinou em jejum: coma assim que chegar. Café com leite pode."),
+      opt("cafepos-b", "Pão integral, ovos e queijo", [it("ovo", 3), it("paoIntegral", 3), it("queijoMinas", 1), it("banana", 1), it("leite", 1)]),
+      opt("cafepos-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 2), it("aveia", 3), it("pastaAmendoim", 1)], "A mais rápida para depois do treino. Bata tudo no liquidificador."),
     ],
   },
   cafe: {
@@ -147,8 +148,7 @@ const DIA_LUTA_MANHA = (id: string, weekday: number, label: string): DayPlan => 
   intensity: "média",
   nightOptional: true,
   meals: [
-    { slot: "preCedo", when: "30–60 min antes do jiu-jitsu da manhã" },
-    { slot: "cafe", when: "Logo depois do treino da manhã (é o seu pós-treino)" },
+    { slot: "cafePos", when: "Logo depois do jiu-jitsu das 7h (treino em jejum; esse café é o seu pós-treino)" },
     { slot: "almoco", when: "Almoço normal" },
     { slot: "lanche", when: "Meio da tarde", whenNight: "1–2 h antes do treino da noite (pré-treino)" },
     { slot: "pos", when: "Logo depois do treino da noite", nightOnly: true },
@@ -165,8 +165,7 @@ const DIA_DUPLO = (id: string, weekday: number, label: string, treino: string): 
   intensity: "alta",
   note: "Dia mais pesado da semana: o almoço vem com mais carboidrato para recuperar.",
   meals: [
-    { slot: "preCedo", when: "30–60 min antes da luta da manhã" },
-    { slot: "cafe", when: "Logo depois da luta — também abastece a musculação do meio-dia" },
+    { slot: "cafePos", when: "Logo depois da luta das 7h (treino em jejum) — também abastece a musculação do meio-dia" },
     { slot: "almocoPos", when: "Depois da musculação (é o seu pós-treino)" },
     { slot: "lanche", when: "Meio da tarde" },
     { slot: "jantar", when: "Jantar" },
@@ -272,6 +271,7 @@ export const PLAN_GUIDELINES = [
   "Média da semana ≈ 2.200 kcal: mais comida nos dias pesados (terça e quinta), menos no domingo. Proteína alta em todas as refeições.",
   "Objetivo: categoria Pluma IBJJF (até 64,00 kg COM kimono). O kimono pesa ~1,5–2,3 kg → peso corporal na pesagem ≈ 62 kg; peso de rotina ~63 kg, forte.",
   "Perder devagar (≈ 0,25–0,5 kg/semana na média de 7 dias) para não perder força. Pesagem é minutos antes da luta: nada de desidratação.",
+  "Luta às 7h em jejum: não precisa de pré-treino. Água antes e um café reforçado logo depois. Se sentir fraqueza no treino, leve 1 banana ou um café com 1 colher de mel no caminho.",
   "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: o lanche vira pré-treino, entra o pós-treino e a ceia sai — o total do dia fica parecido.",
   "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Não precisa comer a mais.",
   "Refeição livre: 1 por semana (de preferência domingo), no lugar do almoço ou jantar. Nunca nas 2 semanas antes do campeonato.",

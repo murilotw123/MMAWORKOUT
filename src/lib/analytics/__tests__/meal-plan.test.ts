@@ -55,13 +55,21 @@ describe("cardápio por dia da semana", () => {
     for (const [key, slot] of Object.entries(SLOTS)) {
       for (const o of slot.options) {
         for (const i of o.items) expect(i.unit).not.toMatch(/^\d*\s*g$|gramas?/i);
-        if (key !== "preCedo") expect(sumItems(o.items).protein_g).toBeGreaterThan(8);
+        expect(sumItems(o.items).protein_g).toBeGreaterThan(8);
+        void key;
       }
     }
   });
 
-  it("pré-treino (leve e lanche) prioriza carboidrato", () => {
-    for (const k of ["preCedo", "lanche"] as const) {
+  it("manhãs de luta (7h) não têm pré-treino; o café vem logo depois", () => {
+    for (const id of ["seg", "ter", "qua", "qui"]) {
+      const slots = mealsOfDay(day(id), false).map((m) => m.slot);
+      expect(slots[0]).toBe("cafePos");
+    }
+  });
+
+  it("lanche (usado como pré-treino à tarde/noite) prioriza carboidrato", () => {
+    for (const k of ["lanche"] as const) {
       for (const o of SLOTS[k].options) {
         const s = sumItems(o.items);
         expect(s.carbs_g * 4).toBeGreaterThan(s.kcal * 0.5);

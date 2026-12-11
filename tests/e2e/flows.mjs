@@ -165,6 +165,10 @@ await step("alimentação mostra somente o cardápio", async () => {
   if (await page.getByText("Pós-treino", { exact: true }).count()) throw new Error("pós-treino aparece no domingo");
   await page.getByRole("button", { name: "Ter", exact: true }).click();
   await page.getByText("Almoço (pós-musculação)").waitFor();
+  await page.getByText("120 g").first().waitFor();
+  await page.getByText(/Gramaturas dos alimentos já prontos/).waitFor();
+  await page.getByRole("button", { name: "Sáb", exact: true }).click();
+  await page.getByText(/Fim de semana: medidas caseiras/).waitFor();
   await page.getByRole("button", { name: "Seg", exact: true }).click();
   await page.getByRole("switch").click();
   await page.getByText("Pós-treino (noite, sem carboidrato)").waitFor();

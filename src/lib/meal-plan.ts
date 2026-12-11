@@ -12,41 +12,42 @@
  * Valores nutricionais são APROXIMADOS (base: Tabela TACO/UNICAMP e rótulos médios) e
  * registrados no diário como estimativa — o peso real de cada porção varia.
  */
-export type PlanItem = { name: string; qty: number; unit: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number };
+export type PlanItem = { name: string; qty: number; unit: string; grams: number; gUnit: "g" | "ml"; kcal: number; protein_g: number; carbs_g: number; fat_g: number };
 export type PlanOption = { id: string; label: string; items: PlanItem[]; tip?: string };
 
 // Porções caseiras de referência (valores por porção)
 const F = {
-  ovo: { name: "Ovo inteiro (cozido ou mexido)", unit: "unidade", kcal: 75, protein_g: 6.3, carbs_g: 0.6, fat_g: 5.3 },
-  paoFrances: { name: "Pão francês", unit: "unidade", kcal: 150, protein_g: 4, carbs_g: 29, fat_g: 1.5 },
-  paoIntegral: { name: "Pão de forma integral", unit: "fatia", kcal: 63, protein_g: 2.4, carbs_g: 12, fat_g: 1 },
-  queijoMinas: { name: "Queijo minas frescal", unit: "fatia média", kcal: 72, protein_g: 5.2, carbs_g: 1, fat_g: 6 },
-  leite: { name: "Leite desnatado", unit: "copo (200 ml)", kcal: 70, protein_g: 6.8, carbs_g: 10, fat_g: 0.2 },
-  iogurte: { name: "Iogurte natural desnatado", unit: "pote", kcal: 70, protein_g: 7, carbs_g: 10, fat_g: 0.5 },
-  whey: { name: "Whey protein", unit: "scoop", kcal: 120, protein_g: 24, carbs_g: 3, fat_g: 1.5 },
-  banana: { name: "Banana", unit: "unidade média", kcal: 70, protein_g: 1, carbs_g: 18, fat_g: 0.1 },
-  fruta: { name: "Fruta (maçã, pera, laranja ou mamão)", unit: "unidade/fatia média", kcal: 70, protein_g: 0.5, carbs_g: 18, fat_g: 0.2 },
-  aveia: { name: "Aveia em flocos", unit: "colher de sopa", kcal: 59, protein_g: 2.2, carbs_g: 10, fat_g: 1.3 },
-  pastaAmendoim: { name: "Pasta de amendoim", unit: "colher de sopa", kcal: 90, protein_g: 4, carbs_g: 3, fat_g: 7.5 },
-  tapioca: { name: "Tapioca (goma)", unit: "tapioca média", kcal: 140, protein_g: 0, carbs_g: 34, fat_g: 0 },
-  arroz: { name: "Arroz branco cozido", unit: "colher de sopa cheia", kcal: 32, protein_g: 0.6, carbs_g: 7, fat_g: 0.1 },
-  feijao: { name: "Feijão cozido", unit: "concha média", kcal: 76, protein_g: 4.8, carbs_g: 13.6, fat_g: 0.5 },
-  frango: { name: "Peito de frango grelhado", unit: "filé médio (palma da mão)", kcal: 190, protein_g: 38, carbs_g: 0, fat_g: 3 },
-  patinho: { name: "Carne moída magra (patinho)", unit: "colher de sopa cheia", kcal: 55, protein_g: 9, carbs_g: 0, fat_g: 1.8 },
-  peixe: { name: "Peixe grelhado (tilápia)", unit: "filé médio", kcal: 155, protein_g: 31, carbs_g: 0, fat_g: 3 },
-  atum: { name: "Atum em água", unit: "lata (escorrido)", kcal: 130, protein_g: 29, carbs_g: 0, fat_g: 1 },
-  batataDoce: { name: "Batata-doce cozida", unit: "unidade média", kcal: 115, protein_g: 1, carbs_g: 27.5, fat_g: 0.1 },
-  macarrao: { name: "Macarrão cozido", unit: "pegador", kcal: 110, protein_g: 3.5, carbs_g: 22, fat_g: 0.6 },
-  salada: { name: "Salada de folhas e legumes", unit: "prato de sobremesa", kcal: 30, protein_g: 1.5, carbs_g: 6, fat_g: 0.2 },
-  legumes: { name: "Legumes cozidos (brócolis, abobrinha, cenoura, vagem)", unit: "xícara", kcal: 35, protein_g: 2, carbs_g: 6, fat_g: 0.3 },
-  azeite: { name: "Azeite de oliva", unit: "colher de sopa", kcal: 72, protein_g: 0, carbs_g: 0, fat_g: 8 },
-  castanhas: { name: "Castanhas / amendoim", unit: "punhado pequeno", kcal: 90, protein_g: 2.5, carbs_g: 3, fat_g: 8 },
-  mel: { name: "Mel", unit: "colher de sopa", kcal: 60, protein_g: 0, carbs_g: 16, fat_g: 0 },
+  ovo: { name: "Ovo inteiro (cozido ou mexido)", unit: "unidade", grams: 50, gUnit: "g", kcal: 75, protein_g: 6.3, carbs_g: 0.6, fat_g: 5.3 },
+  paoFrances: { name: "Pão francês", unit: "unidade", grams: 50, gUnit: "g", kcal: 150, protein_g: 4, carbs_g: 29, fat_g: 1.5 },
+  paoIntegral: { name: "Pão de forma integral", unit: "fatia", grams: 25, gUnit: "g", kcal: 63, protein_g: 2.4, carbs_g: 12, fat_g: 1 },
+  queijoMinas: { name: "Queijo minas frescal", unit: "fatia média", grams: 30, gUnit: "g", kcal: 72, protein_g: 5.2, carbs_g: 1, fat_g: 6 },
+  leite: { name: "Leite desnatado", unit: "copo (200 ml)", grams: 200, gUnit: "ml", kcal: 70, protein_g: 6.8, carbs_g: 10, fat_g: 0.2 },
+  iogurte: { name: "Iogurte natural desnatado", unit: "pote", grams: 170, gUnit: "g", kcal: 70, protein_g: 7, carbs_g: 10, fat_g: 0.5 },
+  whey: { name: "Whey protein", unit: "scoop", grams: 30, gUnit: "g", kcal: 120, protein_g: 24, carbs_g: 3, fat_g: 1.5 },
+  banana: { name: "Banana", unit: "unidade média", grams: 70, gUnit: "g", kcal: 70, protein_g: 1, carbs_g: 18, fat_g: 0.1 },
+  fruta: { name: "Fruta (maçã, pera, laranja ou mamão)", unit: "unidade/fatia média", grams: 130, gUnit: "g", kcal: 70, protein_g: 0.5, carbs_g: 18, fat_g: 0.2 },
+  aveia: { name: "Aveia em flocos", unit: "colher de sopa", grams: 15, gUnit: "g", kcal: 59, protein_g: 2.2, carbs_g: 10, fat_g: 1.3 },
+  pastaAmendoim: { name: "Pasta de amendoim", unit: "colher de sopa", grams: 15, gUnit: "g", kcal: 90, protein_g: 4, carbs_g: 3, fat_g: 7.5 },
+  tapioca: { name: "Tapioca (goma)", unit: "tapioca média", grams: 60, gUnit: "g", kcal: 140, protein_g: 0, carbs_g: 34, fat_g: 0 },
+  arroz: { name: "Arroz branco cozido", unit: "colher de sopa cheia", grams: 25, gUnit: "g", kcal: 32, protein_g: 0.6, carbs_g: 7, fat_g: 0.1 },
+  feijao: { name: "Feijão cozido", unit: "concha média", grams: 100, gUnit: "g", kcal: 76, protein_g: 4.8, carbs_g: 13.6, fat_g: 0.5 },
+  frango: { name: "Peito de frango grelhado", unit: "filé médio (palma da mão)", grams: 120, gUnit: "g", kcal: 190, protein_g: 38, carbs_g: 0, fat_g: 3 },
+  patinho: { name: "Carne moída magra (patinho)", unit: "colher de sopa cheia", grams: 25, gUnit: "g", kcal: 55, protein_g: 9, carbs_g: 0, fat_g: 1.8 },
+  peixe: { name: "Peixe grelhado (tilápia)", unit: "filé médio", grams: 120, gUnit: "g", kcal: 155, protein_g: 31, carbs_g: 0, fat_g: 3 },
+  atum: { name: "Atum em água", unit: "lata (escorrido)", grams: 120, gUnit: "g", kcal: 130, protein_g: 29, carbs_g: 0, fat_g: 1 },
+  batataDoce: { name: "Batata-doce cozida", unit: "unidade média", grams: 150, gUnit: "g", kcal: 115, protein_g: 1, carbs_g: 27.5, fat_g: 0.1 },
+  macarrao: { name: "Macarrão cozido", unit: "pegador", grams: 110, gUnit: "g", kcal: 110, protein_g: 3.5, carbs_g: 22, fat_g: 0.6 },
+  salada: { name: "Salada de folhas e legumes", unit: "prato de sobremesa", grams: 100, gUnit: "g", kcal: 30, protein_g: 1.5, carbs_g: 6, fat_g: 0.2 },
+  legumes: { name: "Legumes cozidos (brócolis, abobrinha, cenoura, vagem)", unit: "xícara", grams: 100, gUnit: "g", kcal: 35, protein_g: 2, carbs_g: 6, fat_g: 0.3 },
+  azeite: { name: "Azeite de oliva", unit: "colher de sopa", grams: 8, gUnit: "ml", kcal: 72, protein_g: 0, carbs_g: 0, fat_g: 8 },
+  castanhas: { name: "Castanhas / amendoim", unit: "punhado pequeno", grams: 15, gUnit: "g", kcal: 90, protein_g: 2.5, carbs_g: 3, fat_g: 8 },
+  mel: { name: "Mel", unit: "colher de sopa", grams: 20, gUnit: "g", kcal: 60, protein_g: 0, carbs_g: 16, fat_g: 0 },
 };
 type FoodKey = keyof typeof F;
 const it = (k: FoodKey, qty: number): PlanItem => {
   const f = F[k];
-  return { name: f.name, qty, unit: f.unit, kcal: f.kcal * qty, protein_g: f.protein_g * qty, carbs_g: f.carbs_g * qty, fat_g: f.fat_g * qty };
+  const grams = Math.max(5, Math.round((f.grams * qty) / 5) * 5);
+  return { name: f.name, qty, unit: f.unit, grams, gUnit: f.gUnit as "g" | "ml", kcal: f.kcal * qty, protein_g: f.protein_g * qty, carbs_g: f.carbs_g * qty, fat_g: f.fat_g * qty };
 };
 
 // ---------------------------------------------------------------------------
@@ -145,6 +146,8 @@ export type DayPlan = {
   trainings: string[];
   intensity: "alta" | "média" | "leve";
   nightOptional?: boolean;
+  /** Fim de semana: medidas caseiras, mais flexível. */
+  weekend?: boolean;
   note?: string;
   meals: DayMeal[];
 };
@@ -204,6 +207,7 @@ export const WEEK_PLAN: DayPlan[] = [
   },
   {
     id: "sab",
+    weekend: true,
     weekday: 6,
     label: "Sábado",
     trainings: ["Musculação (D · Desenvolvimento)", "Cardio leve (opcional)"],
@@ -219,6 +223,7 @@ export const WEEK_PLAN: DayPlan[] = [
   },
   {
     id: "dom",
+    weekend: true,
     weekday: 0,
     label: "Domingo",
     trainings: ["Cardio leve (30–40 min)"],
@@ -281,6 +286,7 @@ export const PLAN_GUIDELINES = [
   "Meta: sair da média de ~65–66 kg ao acordar para 62–63 kg, perdendo ~0,5 kg por semana (≈ 6 semanas para 3 kg). Pluma IBJJF = 64,00 kg COM kimono (~1,5–2,3 kg).",
   "Estratégia: cortar o carboidrato da noite. Jantar, ceia e pós-treino da noite SEM carboidrato (inclusive depois da musculação ou da luta à noite). Carboidrato só no café, almoço e lanche da tarde.",
   "Média da semana ≈ 1.750 kcal, proteína alta em todas as refeições (segura músculo e força).",
+  "Gramaturas de segunda a sexta: pese os alimentos já prontos (arroz, feijão, carnes cozidos/grelhados). No fim de semana, use as medidas caseiras — o importante é manter proteína em todas as refeições e nada de carboidrato à noite.",
   "Pese-se ao acordar, depois do banheiro, 3–4x por semana. Compare a média de 7 dias — o peso de um dia varia 1 kg fácil.",
   "Luta às 7h em jejum: só água antes; café logo depois. Se sentir fraqueza, leve 1 banana ou café com mel.",
   "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: lanche vira pré-treino, entra o pós-treino (sem carboidrato) e sai a ceia.",

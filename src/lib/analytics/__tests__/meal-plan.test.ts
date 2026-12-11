@@ -54,10 +54,10 @@ describe("cardápio por dia da semana", () => {
     }
   });
 
-  it("medidas caseiras (sem gramas) e refeições principais com proteína", () => {
+  it("todo item tem gramatura e refeições principais com proteína", () => {
     for (const [key, slot] of Object.entries(SLOTS)) {
       for (const o of slot.options) {
-        for (const i of o.items) expect(i.unit).not.toMatch(/^\d*\s*g$|gramas?/i);
+        for (const i of o.items) expect(i.grams).toBeGreaterThan(0);
         expect(sumItems(o.items).protein_g).toBeGreaterThan(8);
         void key;
       }
@@ -139,5 +139,16 @@ describe("plano de 4 semanas até 62 kg", () => {
   });
   it("sem pesagens pede registros", () => {
     expect(deadlinePlan(64, S, DUE, 62, null, S).status).toBe("no_data");
+  });
+});
+
+describe("gramaturas", () => {
+  it("gramas proporcionais à quantidade (ex.: 5 colheres de arroz ≈ 125 g, 1 filé de frango ≈ 120 g)", () => {
+    const almoco = SLOTS.almoco.options[0].items;
+    expect(almoco.find((i) => i.name.startsWith("Arroz"))!.grams).toBe(125);
+    expect(almoco.find((i) => i.name.startsWith("Peito de frango"))!.grams).toBe(120);
+  });
+  it("fim de semana marcado como flexível; dias úteis com gramatura", () => {
+    expect(WEEK_PLAN.filter((d) => d.weekend).map((d) => d.id).sort()).toEqual(["dom", "sab"]);
   });
 });

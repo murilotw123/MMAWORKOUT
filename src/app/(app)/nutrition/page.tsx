@@ -83,11 +83,16 @@ export default function NutritionPage() {
           </div>
         )}
         {day.note && <p className="mt-2 text-[11px] leading-4 text-subtle">{day.note}</p>}
+        <p className="mt-2 text-[11px] leading-4 text-subtle">
+          {day.weekend
+            ? "Fim de semana: medidas caseiras (gramas entre parênteses, se quiser pesar). Mantenha proteína em todas as refeições e nada de carboidrato à noite."
+            : "Gramaturas dos alimentos já prontos (cozidos/grelhados). Medida caseira entre parênteses."}
+        </p>
       </Card>
 
       <div className="mt-3 space-y-3">
         {meals.map((m, i) => (
-          <MealCard key={`${day.id}-${m.slot}-${isNight}`} meal={m} index={i + 1} />
+          <MealCard key={`${day.id}-${m.slot}-${isNight}`} meal={m} index={i + 1} weekend={Boolean(day.weekend)} />
         ))}
       </div>
 
@@ -143,7 +148,7 @@ export default function NutritionPage() {
   );
 }
 
-function MealCard({ meal, index }: { meal: DayMeal & { whenShown: string }; index: number }) {
+function MealCard({ meal, index, weekend }: { meal: DayMeal & { whenShown: string }; index: number; weekend: boolean }) {
   const slot = SLOTS[meal.slot];
   const [selected, setSelected] = useState(slot.options[0].id);
   const option = slot.options.find((o) => o.id === selected) ?? slot.options[0];
@@ -174,14 +179,25 @@ function MealCard({ meal, index }: { meal: DayMeal & { whenShown: string }; inde
       )}
 
       <ul className="mt-2 space-y-1 text-sm">
-        {option.items.map((i) => (
-          <li key={i.name} className="flex gap-2">
-            <span className="tabular w-7 shrink-0 font-semibold text-accent">{fmtNum(i.qty)}×</span>
-            <span>
-              {i.name} <span className="text-xs text-subtle">({i.unit})</span>
-            </span>
-          </li>
-        ))}
+        {option.items.map((i) =>
+          weekend ? (
+            <li key={i.name} className="flex gap-2">
+              <span className="tabular w-7 shrink-0 font-semibold text-accent">{fmtNum(i.qty)}×</span>
+              <span>
+                {i.name} <span className="text-xs text-subtle">({i.unit} · ≈{i.grams} {i.gUnit})</span>
+              </span>
+            </li>
+          ) : (
+            <li key={i.name} className="flex gap-2">
+              <span className="tabular w-16 shrink-0 font-semibold text-accent">
+                {i.grams} {i.gUnit}
+              </span>
+              <span>
+                {i.name} <span className="text-xs text-subtle">({fmtNum(i.qty)} {i.unit})</span>
+              </span>
+            </li>
+          ),
+        )}
       </ul>
       {option.tip && <p className="mt-1.5 text-[11px] text-subtle">{option.tip}</p>}
       <p className="tabular mt-2 text-xs text-muted">

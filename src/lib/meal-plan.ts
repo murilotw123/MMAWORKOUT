@@ -38,6 +38,7 @@ const F = {
   batataDoce: { name: "Batata-doce cozida", unit: "unidade média", kcal: 115, protein_g: 1, carbs_g: 27.5, fat_g: 0.1 },
   macarrao: { name: "Macarrão cozido", unit: "pegador", kcal: 110, protein_g: 3.5, carbs_g: 22, fat_g: 0.6 },
   salada: { name: "Salada de folhas e legumes", unit: "prato de sobremesa", kcal: 30, protein_g: 1.5, carbs_g: 6, fat_g: 0.2 },
+  legumes: { name: "Legumes cozidos (brócolis, abobrinha, cenoura, vagem)", unit: "xícara", kcal: 35, protein_g: 2, carbs_g: 6, fat_g: 0.3 },
   azeite: { name: "Azeite de oliva", unit: "colher de sopa", kcal: 72, protein_g: 0, carbs_g: 0, fat_g: 8 },
   castanhas: { name: "Castanhas / amendoim", unit: "punhado pequeno", kcal: 90, protein_g: 2.5, carbs_g: 3, fat_g: 8 },
   mel: { name: "Mel", unit: "colher de sopa", kcal: 60, protein_g: 0, carbs_g: 16, fat_g: 0 },
@@ -56,7 +57,7 @@ type Slot = { title: string; options: PlanOption[] };
 const opt = (id: string, label: string, items: PlanItem[], tip?: string): PlanOption => ({ id, label, items, tip });
 
 const ALMOCO = (arroz: number, macarrao: number, tag: string): PlanOption[] => [
-  opt(`${tag}-a`, "Arroz, feijão e frango", [it("arroz", arroz), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)]),
+  opt(`${tag}-a`, "Arroz, feijão e frango", [it("arroz", arroz), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)], "Carboidrato só até o lanche da tarde."),
   opt(`${tag}-b`, "Arroz, feijão e carne moída", [it("arroz", arroz), it("feijao", 1), it("patinho", 4), it("salada", 1), it("azeite", 1)]),
   opt(`${tag}-c`, "Macarrão com frango", [it("macarrao", macarrao), it("frango", 1), it("salada", 1), it("azeite", 1)]),
 ];
@@ -95,19 +96,27 @@ export const SLOTS = {
     ],
   },
   jantar: {
-    title: "Jantar",
+    title: "Jantar (sem carboidrato)",
     options: [
-      opt("jantar-a", "Peixe com batata-doce", [it("peixe", 1), it("batataDoce", 1), it("salada", 1), it("azeite", 0.5)]),
-      opt("jantar-b", "Arroz com frango e salada", [it("arroz", 4), it("frango", 1), it("salada", 1), it("azeite", 0.5)]),
-      opt("jantar-c", "Omelete com salada", [it("ovo", 3), it("queijoMinas", 1), it("paoIntegral", 1), it("salada", 1)], "Para dias sem tempo de cozinhar."),
+      opt("jantar-a", "Peixe com legumes", [it("peixe", 1), it("salada", 1), it("legumes", 1), it("azeite", 1)], "4 semanas sem carboidrato à noite: nada de arroz, pão, batata ou macarrão."),
+      opt("jantar-b", "Frango com salada", [it("frango", 1), it("salada", 1), it("legumes", 1), it("azeite", 1)]),
+      opt("jantar-c", "Omelete com salada", [it("ovo", 3), it("queijoMinas", 1), it("salada", 1), it("azeite", 0.5)], "Para dias sem tempo de cozinhar."),
+      opt("jantar-d", "Carne moída com legumes", [it("patinho", 4), it("legumes", 1), it("salada", 1), it("azeite", 0.5)]),
     ],
   },
   ceia: {
-    title: "Ceia",
+    title: "Ceia (sem carboidrato)",
     options: [
-      opt("ceia-a", "Iogurte com aveia", [it("iogurte", 1), it("aveia", 2)]),
-      opt("ceia-b", "Leite com castanhas", [it("leite", 1), it("castanhas", 1)]),
-      opt("ceia-c", "Atum com pão", [it("atum", 1), it("paoIntegral", 1)]),
+      opt("ceia-a", "Ovos cozidos", [it("ovo", 2)]),
+      opt("ceia-b", "Iogurte natural com castanhas", [it("iogurte", 1), it("castanhas", 1)]),
+      opt("ceia-c", "Atum", [it("atum", 1)], "Pode temperar com azeite, limão e cebola."),
+    ],
+  },
+  posNoite: {
+    title: "Pós-treino (noite, sem carboidrato)",
+    options: [
+      opt("posnoite-a", "Whey com leite", [it("leite", 1), it("whey", 1)]),
+      opt("posnoite-b", "Whey com água", [it("whey", 1)], "Sem whey: 2 ovos cozidos."),
     ],
   },
 } satisfies Record<string, Slot>;
@@ -151,7 +160,7 @@ const DIA_LUTA_MANHA = (id: string, weekday: number, label: string): DayPlan => 
     { slot: "cafePos", when: "Logo depois do jiu-jitsu das 7h (treino em jejum; esse café é o seu pós-treino)" },
     { slot: "almoco", when: "Almoço normal" },
     { slot: "lanche", when: "Meio da tarde", whenNight: "1–2 h antes do treino da noite (pré-treino)" },
-    { slot: "pos", when: "Logo depois do treino da noite", nightOnly: true },
+    { slot: "posNoite", when: "Logo depois do treino da noite", nightOnly: true },
     { slot: "jantar", when: "Jantar", whenNight: "Depois do pós-treino, quando chegar em casa" },
     { slot: "ceia", when: "Antes de dormir, se tiver fome", noNight: true },
   ],
@@ -189,7 +198,7 @@ export const WEEK_PLAN: DayPlan[] = [
       { slot: "cafe", when: "Café da manhã" },
       { slot: "almoco", when: "Almoço" },
       { slot: "lanche", when: "1–2 h antes da musculação (pré-treino)" },
-      { slot: "pos", when: "Logo depois da musculação" },
+      { slot: "posNoite", when: "Logo depois da musculação da noite" },
       { slot: "jantar", when: "Jantar, quando chegar em casa" },
     ],
   },
@@ -263,18 +272,20 @@ export function sumItems(items: PlanItem[]) {
   );
 }
 
-export const PLAN_TARGET_KCAL = 1850;
+export const PLAN_TARGET_KCAL = 1750;
+/** Ritmo-alvo de perda (kg por semana). */
+export const PLAN_RATE_KG_WEEK = 0.5;
 export const PLAN_TARGET_WEIGHT_KG = 62;
 
 export const PLAN_GUIDELINES = [
-  "Meta: chegar a ~62 kg (corporal) para lutar no Pluma IBJJF — 64,00 kg COM kimono (~1,5–2,3 kg).",
-  "Média da semana ≈ 1.850 kcal, proteína alta em todas as refeições (segura músculo e força no déficit).",
-  "Plano de 4 semanas: 64 → 63,5 → 63 → 62,5 → 62 kg (≈ 0,5 kg/semana, o limite seguro). A 1ª semana costuma cair mais (água e inchaço) — não se empolgue nem corte mais comida.",
-  "Jantar mais leve (sem feijão à noite, pouco azeite) para reduzir a sensação de barriga estufada.",
+  "Meta: sair da média de ~65–66 kg ao acordar para 62–63 kg, perdendo ~0,5 kg por semana (≈ 6 semanas para 3 kg). Pluma IBJJF = 64,00 kg COM kimono (~1,5–2,3 kg).",
+  "Estratégia: cortar o carboidrato da noite. Jantar, ceia e pós-treino da noite SEM carboidrato (inclusive depois da musculação ou da luta à noite). Carboidrato só no café, almoço e lanche da tarde.",
+  "Média da semana ≈ 1.750 kcal, proteína alta em todas as refeições (segura músculo e força).",
+  "Pese-se ao acordar, depois do banheiro, 3–4x por semana. Compare a média de 7 dias — o peso de um dia varia 1 kg fácil.",
   "Luta às 7h em jejum: só água antes; café logo depois. Se sentir fraqueza, leve 1 banana ou café com mel.",
-  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: lanche vira pré-treino, entra o pós e sai a ceia.",
+  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: lanche vira pré-treino, entra o pós-treino (sem carboidrato) e sai a ceia.",
   "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Refeição livre: 1 por semana (domingo), nunca nas 2 semanas antes do campeonato.",
-  "Peso parado por 2 semanas → tire 1 porção de carboidrato por dia. Caindo > 0,7 kg/semana ou força caindo → volte 1 porção. Não desça abaixo de ~1.700 kcal.",
+  "Sinais de exagero: força caindo nos básicos, sem gás no rola, tontura ou sono ruim por vários dias → volte 1 porção de carboidrato no almoço ou lanche.",
 ];
 
 /** Protocolo da semana da competição (sem desidratação — a pesagem IBJJF é minutos antes da luta). */

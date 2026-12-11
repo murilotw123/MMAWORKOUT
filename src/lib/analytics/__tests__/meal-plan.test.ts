@@ -10,10 +10,10 @@ describe("cardápio por dia da semana", () => {
     expect(dayPlanFor(0).id).toBe("dom");
   });
 
-  it("média semanal em torno de 1.850 kcal (rumo a 62 kg, sem déficit agressivo)", () => {
+  it("média semanal em torno de 1.750 kcal (corte do carboidrato da noite)", () => {
     const avg = weeklyAverageKcal();
-    expect(avg).toBeGreaterThan(1780);
-    expect(avg).toBeLessThan(1950);
+    expect(avg).toBeGreaterThan(1680);
+    expect(avg).toBeLessThan(1850);
   });
 
   it("no máximo 1 pão francês por refeição", () => {
@@ -34,8 +34,8 @@ describe("cardápio por dia da semana", () => {
     const normal = mealsOfDay(seg, false).map((m) => m.slot);
     const noite = mealsOfDay(seg, true).map((m) => m.slot);
     expect(normal).toContain("ceia");
-    expect(normal).not.toContain("pos");
-    expect(noite).toContain("pos");
+    expect(normal).not.toContain("posNoite");
+    expect(noite).toContain("posNoite");
     expect(noite).not.toContain("ceia");
     const a = dayRange(seg, false);
     const b = dayRange(seg, true);
@@ -46,11 +46,11 @@ describe("cardápio por dia da semana", () => {
     for (const d of WEEK_PLAN) for (const n of [false, true]) expect(dayRange(d, n).protein[0]).toBeGreaterThanOrEqual(1.6 * 65);
   });
 
-  it("nenhum dia passa de ~2.050 kcal nem fica abaixo de ~1.700", () => {
+  it("nenhum dia passa de ~2.050 kcal nem fica abaixo de ~1.550", () => {
     for (const d of WEEK_PLAN) {
       const r = dayRange(d);
       expect(r.kcal[1]).toBeLessThan(2050);
-      expect(r.kcal[0]).toBeGreaterThan(1700);
+      expect(r.kcal[0]).toBeGreaterThan(1550);
     }
   });
 
@@ -68,6 +68,20 @@ describe("cardápio por dia da semana", () => {
     for (const id of ["seg", "ter", "qua", "qui"]) {
       const slots = mealsOfDay(day(id), false).map((m) => m.slot);
       expect(slots[0]).toBe("cafePos");
+    }
+  });
+
+  it("4 semanas de secagem: jantar, ceia e pós-treino da noite sem carboidrato (≤ 15 g por opção)", () => {
+    for (const k of ["jantar", "ceia", "posNoite"] as const) {
+      for (const o of SLOTS[k].options) {
+        expect(sumItems(o.items).carbs_g).toBeLessThanOrEqual(15);
+        for (const i of o.items) expect(i.name).not.toMatch(/arroz|pão|batata|macarrão|tapioca|banana|aveia/i);
+      }
+    }
+    for (const d of WEEK_PLAN) {
+      for (const n of [false, true]) {
+        for (const m of mealsOfDay(d, n)) if (m.slot === "pos") expect(m.when).not.toMatch(/noite/i);
+      }
     }
   });
 

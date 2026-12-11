@@ -8,7 +8,7 @@ import { Badge, Button, Card, CardTitle, InfoNote, ProgressBar, SectionTitle, cn
 import { deadlinePlan, weightGoalStatus } from "@/lib/analytics/weight-goal";
 import { useDataset, useMutate, useUpdateProfile } from "@/lib/data/hooks";
 import { addDays, formatDate, today } from "@/lib/dates";
-import { PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_TARGET_WEIGHT_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, sumItems, weeklyAverageKcal, type DayMeal } from "@/lib/meal-plan";
+import { PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_RATE_KG_WEEK, PLAN_TARGET_WEIGHT_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, sumItems, weeklyAverageKcal, type DayMeal } from "@/lib/meal-plan";
 import { fmtNum } from "@/lib/units";
 
 const r50 = (n: number) => Math.round(n / 50) * 50;
@@ -214,10 +214,11 @@ function WeightGoalCard() {
 
   const startPlan = async () => {
     const begin = g.current ?? 64;
-    const due = addDays(today(), 28);
+    const weeks = Math.max(4, Math.ceil((begin - PLAN_TARGET_WEIGHT_KG) / PLAN_RATE_KG_WEEK));
+    const due = addDays(today(), weeks * 7);
     const ok = await confirm({
-      title: `Começar plano: ${fmtNum(begin)} → ${PLAN_TARGET_WEIGHT_KG} kg em 4 semanas?`,
-      message: `Prazo: ${formatDate(due, { withYear: true })}. Ritmo de ~${fmtNum((begin - PLAN_TARGET_WEIGHT_KG) / 4)} kg por semana, com metas semanais. A meta aparece também em Metas.`,
+      title: `Começar plano: ${fmtNum(begin)} → ${PLAN_TARGET_WEIGHT_KG} kg em ${weeks} semanas?`,
+      message: `Prazo: ${formatDate(due, { withYear: true })}. Ritmo de ~${fmtNum((begin - PLAN_TARGET_WEIGHT_KG) / weeks, 2)} kg por semana, com metas semanais. A meta aparece também em Metas.`,
       confirmLabel: "Começar",
     });
     if (!ok) return;
@@ -239,7 +240,7 @@ function WeightGoalCard() {
         completed_at: null,
       });
       if (ds.profile?.target_weight_kg !== PLAN_TARGET_WEIGHT_KG) await update.mutateAsync({ target_weight_kg: PLAN_TARGET_WEIGHT_KG });
-      toast("Plano de 4 semanas iniciado");
+      toast(`Plano de ${weeks} semanas iniciado`);
     } catch (e) {
       toast(e instanceof Error ? e.message : "Erro", "error");
     }
@@ -273,12 +274,12 @@ function WeightGoalCard() {
       <ProgressBar value={progress} tone={tone === "red" ? "red" : tone === "yellow" ? "yellow" : "green"} className="mt-2" />
 
       {plan && (
-        <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+        <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto text-center">
           {plan.checkpoints.map((c) => {
             const past = c.date <= today();
             const hit = past && g.current !== null && g.current <= c.weight + 0.2;
             return (
-              <div key={c.week} className={cn("rounded-lg py-1.5", hit ? "bg-accent-soft text-accent" : past ? "bg-warn-soft text-warn" : "bg-surface-2 text-muted")}>
+              <div key={c.week} className={cn("min-w-[4.5rem] flex-1 rounded-lg py-1.5", hit ? "bg-accent-soft text-accent" : past ? "bg-warn-soft text-warn" : "bg-surface-2 text-muted")}>
                 <p className="text-[10px]">Sem {c.week}</p>
                 <p className="tabular text-sm font-semibold">{fmtNum(c.weight)}</p>
                 <p className="text-[10px]">{formatDate(c.date)}</p>
@@ -293,7 +294,7 @@ function WeightGoalCard() {
 
       {!goal && (
         <Button size="sm" className="mt-3" onClick={startPlan} loading={m.pending}>
-          Começar plano de 4 semanas
+          Começar plano (~{PLAN_RATE_KG_WEEK} kg/semana)
         </Button>
       )}
     </Card>

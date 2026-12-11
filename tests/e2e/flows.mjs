@@ -148,12 +148,12 @@ await step("alimentação mostra somente o cardápio", async () => {
   await go("/nutrition");
   await page.getByText(/Rumo aos 62 kg/).first().waitFor();
   await page.getByText("Semana da competição").waitFor();
-  await page.getByRole("button", { name: "Começar plano de 4 semanas" }).click();
+  await page.getByRole("button", { name: /Começar plano/ }).click();
   await page.getByRole("button", { name: "Começar", exact: true }).click();
-  await toast("Plano de 4 semanas iniciado");
-  await page.getByText("Sem 4").waitFor();
-  // usuário de teste pesa 66,4 kg: 4,4 kg em 4 semanas deve ser sinalizado como arriscado
-  await page.getByText("prazo arriscado").waitFor();
+  // usuário de teste pesa 66,4 kg: 4,4 kg a 0,5 kg/semana → 9 semanas
+  await toast("Plano de 9 semanas iniciado");
+  await page.getByText("Sem 9").waitFor();
+  await page.getByText("no plano").first().waitFor();
   for (const t of ["Diário", "Resumo", "Alimentos"]) {
     if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
   }
@@ -167,7 +167,8 @@ await step("alimentação mostra somente o cardápio", async () => {
   await page.getByText("Almoço (pós-musculação)").waitFor();
   await page.getByRole("button", { name: "Seg", exact: true }).click();
   await page.getByRole("switch").click();
-  await page.getByText("Pós-treino", { exact: true }).waitFor();
+  await page.getByText("Pós-treino (noite, sem carboidrato)").waitFor();
+  await page.getByText("Jantar (sem carboidrato)").waitFor();
   await page.getByText("1–2 h antes do treino da noite (pré-treino)").waitFor();
   await shot("06-cardapio");
   await go("/nutrition/summary");

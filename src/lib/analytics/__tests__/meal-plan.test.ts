@@ -10,10 +10,10 @@ describe("cardápio por dia da semana", () => {
     expect(dayPlanFor(0).id).toBe("dom");
   });
 
-  it("média semanal em torno de 1.950 kcal (déficit moderado para ~63 kg)", () => {
+  it("média semanal em torno de 1.850 kcal (rumo a 62 kg, sem déficit agressivo)", () => {
     const avg = weeklyAverageKcal();
-    expect(avg).toBeGreaterThan(1850);
-    expect(avg).toBeLessThan(2050);
+    expect(avg).toBeGreaterThan(1780);
+    expect(avg).toBeLessThan(1950);
   });
 
   it("no máximo 1 pão francês por refeição", () => {
@@ -46,10 +46,10 @@ describe("cardápio por dia da semana", () => {
     for (const d of WEEK_PLAN) for (const n of [false, true]) expect(dayRange(d, n).protein[0]).toBeGreaterThanOrEqual(1.6 * 65);
   });
 
-  it("nenhum dia passa de ~2.200 kcal nem fica abaixo de ~1.700", () => {
+  it("nenhum dia passa de ~2.050 kcal nem fica abaixo de ~1.700", () => {
     for (const d of WEEK_PLAN) {
       const r = dayRange(d);
-      expect(r.kcal[1]).toBeLessThan(2250);
+      expect(r.kcal[1]).toBeLessThan(2050);
       expect(r.kcal[0]).toBeGreaterThan(1700);
     }
   });
@@ -78,5 +78,29 @@ describe("cardápio por dia da semana", () => {
         expect(s.carbs_g * 4).toBeGreaterThan(s.kcal * 0.5);
       }
     }
+  });
+});
+
+import { weightGoalStatus } from "../weight-goal";
+import { measurement } from "./fixtures";
+import { addDays } from "../../dates";
+
+describe("rumo aos 62 kg", () => {
+  const D = "2026-12-11";
+  it("sem pesagens: pede registros", () => {
+    expect(weightGoalStatus([], 62, D).pace).toBe("insufficient");
+  });
+  it("calcula o que falta e o prazo no ritmo seguro", () => {
+    const ms = [0, 1, 2, 3].map((i) => measurement("weight", addDays(D, -i), 64));
+    const s = weightGoalStatus(ms, 62, D);
+    expect(s.basis).toBe("avg7");
+    expect(s.remaining).toBeCloseTo(2);
+    expect(s.weeks).toEqual([4, 7]);
+  });
+  it("identifica ritmo certo, lento e rápido demais", () => {
+    const series = (perDay: number) => Array.from({ length: 14 }, (_, i) => measurement("weight", addDays(D, -13 + i), 64 + perDay * i));
+    expect(weightGoalStatus(series(-0.06), 62, D).pace).toBe("on_track");
+    expect(weightGoalStatus(series(0), 62, D).pace).toBe("slow");
+    expect(weightGoalStatus(series(-0.15), 62, D).pace).toBe("too_fast");
   });
 });

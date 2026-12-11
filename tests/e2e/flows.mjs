@@ -146,7 +146,8 @@ await step("sessão de jiu-jitsu", async () => {
 
 await step("alimentação mostra somente o cardápio", async () => {
   await go("/nutrition");
-  await page.getByText(/Cardápio por dia da semana/).waitFor();
+  await page.getByText(/Rumo aos 62 kg/).first().waitFor();
+  await page.getByText("Semana da competição").waitFor();
   for (const t of ["Diário", "Resumo", "Alimentos"]) {
     if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
   }

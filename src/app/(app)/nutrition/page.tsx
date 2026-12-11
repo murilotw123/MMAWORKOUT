@@ -1,10 +1,14 @@
 "use client";
-import { Dumbbell, ExternalLink, Moon } from "lucide-react";
+import { Dumbbell, ExternalLink, Moon, Target } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Toggle } from "@/components/ui/form";
-import { Badge, Card, CardTitle, InfoNote, SectionTitle, cn } from "@/components/ui/primitives";
-import { PLAN_GUIDELINES, PLAN_SOURCES, SLOTS, dayPlanFor, dayRange, mealsOfDay, sumItems, weeklyAverageKcal, type DayMeal } from "@/lib/meal-plan";
+import { useUi } from "@/components/ui/overlay";
+import { Badge, Button, Card, CardTitle, InfoNote, ProgressBar, SectionTitle, cn } from "@/components/ui/primitives";
+import { weightGoalStatus } from "@/lib/analytics/weight-goal";
+import { useDataset, useUpdateProfile } from "@/lib/data/hooks";
+import { formatDate } from "@/lib/dates";
+import { PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_TARGET_WEIGHT_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, sumItems, weeklyAverageKcal, type DayMeal } from "@/lib/meal-plan";
 import { fmtNum } from "@/lib/units";
 
 const r50 = (n: number) => Math.round(n / 50) * 50;
@@ -28,9 +32,11 @@ export default function NutritionPage() {
 
   return (
     <div>
-      <PageHeader title="Alimentação" subtitle={`Cardápio por dia da semana · média ~${r50(weeklyAverageKcal())} kcal/dia`} />
+      <PageHeader title="Alimentação" subtitle={`Rumo aos ${PLAN_TARGET_WEIGHT_KG} kg · média ~${r50(weeklyAverageKcal())} kcal/dia`} />
 
-      <div className="grid grid-cols-7 gap-1">
+      <WeightGoalCard />
+
+      <div className="mt-3 grid grid-cols-7 gap-1">
         {ORDER.map((wd) => (
           <button
             key={wd}
@@ -98,6 +104,15 @@ export default function NutritionPage() {
             </button>
           );
         })}
+      </Card>
+
+      <SectionTitle>Semana da competição</SectionTitle>
+      <Card>
+        <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-5 text-muted">
+          {PLAN_FIGHT_WEEK.map((g) => (
+            <li key={g}>{g}</li>
+          ))}
+        </ol>
       </Card>
 
       <SectionTitle>Orientações</SectionTitle>
@@ -172,6 +187,56 @@ function MealCard({ meal, index }: { meal: DayMeal & { whenShown: string }; inde
       <p className="tabular mt-2 text-xs text-muted">
         ~{Math.round(total.kcal)} kcal · {Math.round(total.protein_g)} g prot · {Math.round(total.carbs_g)} g carb · {Math.round(total.fat_g)} g gord
       </p>
+    </Card>
+  );
+}
+
+function WeightGoalCard() {
+  const { data: ds } = useDataset();
+  const update = useUpdateProfile();
+  const { toast } = useUi();
+  if (!ds) return null;
+  const g = weightGoalStatus(ds.measurements, PLAN_TARGET_WEIGHT_KG);
+  const start = 64;
+  const progress = g.current === null ? null : Math.max(0, Math.min(100, ((start - g.current) / (start - PLAN_TARGET_WEIGHT_KG)) * 100));
+  const tone = g.pace === "on_track" || g.pace === "reached" ? "green" : g.pace === "too_fast" || g.pace === "gaining" ? "red" : g.pace === "slow" ? "yellow" : "neutral";
+  const paceLabel = { insufficient: "medindo ritmo", on_track: "no ritmo", slow: "lento", too_fast: "rápido demais", gaining: "subindo", reached: "meta atingida" }[g.pace];
+  const basisLabel = { avg7: "média 7 dias", latest: "última pesagem", estimate: "estimativa", none: "" }[g.basis];
+  const targetSet = ds.profile?.target_weight_kg === PLAN_TARGET_WEIGHT_KG;
+  return (
+    <Card className="mb-3 border-accent/30">
+      <CardTitle icon={<Target className="h-4 w-4" />} action={<Badge tone={tone}>{paceLabel}</Badge>}>
+        Rumo aos {PLAN_TARGET_WEIGHT_KG} kg
+      </CardTitle>
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="tabular text-2xl font-semibold">{g.current !== null ? `${fmtNum(g.current)} kg` : "—"}</p>
+          <p className="text-[11px] text-subtle">{basisLabel}</p>
+        </div>
+        <div className="text-right text-xs text-muted">
+          {g.remaining !== null && g.remaining > 0 && <p>faltam {fmtNum(g.remaining)} kg</p>}
+          {g.perWeek !== null && <p>{g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana</p>}
+          {g.eta && <p>previsão: {formatDate(g.eta[0])} – {formatDate(g.eta[1])}</p>}
+        </div>
+      </div>
+      <ProgressBar value={progress} tone={tone === "red" ? "red" : tone === "yellow" ? "yellow" : "green"} className="mt-2" />
+      <p className="mt-2 text-xs leading-5 text-muted">{g.message}</p>
+      {!targetSet && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-2"
+          loading={update.isPending}
+          onClick={() =>
+            update
+              .mutateAsync({ target_weight_kg: PLAN_TARGET_WEIGHT_KG })
+              .then(() => toast(`Meta de peso definida: ${PLAN_TARGET_WEIGHT_KG} kg`))
+              .catch((e) => toast(e.message, "error"))
+          }
+        >
+          Usar {PLAN_TARGET_WEIGHT_KG} kg como meta de peso do app
+        </Button>
+      )}
     </Card>
   );
 }

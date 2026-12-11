@@ -1,5 +1,5 @@
 /**
-* Cardápio de 8 semanas por dia da semana (média ~1.950 kcal) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
+* Cardápio por dia da semana rumo a ~62 kg (média ~1.850 kcal) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
  * Recomposição corporal para lutador (~65 kg, jiu-jitsu/Muay Thai 5+x
  * por semana + musculação 4x). Medidas caseiras, sem gramatura.
  *
@@ -64,14 +64,14 @@ const ALMOCO = (arroz: number, macarrao: number, tag: string): PlanOption[] => [
 const LANCHE: PlanOption[] = [
   opt("lanche-a", "Pão com ovo e banana", [it("paoIntegral", 2), it("ovo", 1), it("banana", 1)], "Pode trocar o ovo por 1 colher de pasta de amendoim ou 1 fatia de queijo."),
   opt("lanche-b", "Tapioca com ovo + iogurte", [it("tapioca", 1), it("ovo", 1), it("iogurte", 1)]),
-  opt("lanche-c", "Iogurte com aveia e mel", [it("iogurte", 1), it("aveia", 2), it("mel", 1), it("banana", 1)]),
+  opt("lanche-c", "Iogurte com aveia e banana", [it("iogurte", 1), it("aveia", 2), it("banana", 1)]),
 ];
 
 export const SLOTS = {
   cafePos: {
     title: "Café da manhã (pós-treino)",
     options: [
-      opt("cafepos-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)], "Treinou em jejum: coma assim que chegar. Café com leite pode."),
+      opt("cafepos-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("fruta", 1)], "Treinou em jejum: coma assim que chegar. Café com leite pode."),
       opt("cafepos-b", "Pão integral, ovos e queijo", [it("ovo", 3), it("paoIntegral", 2), it("queijoMinas", 1), it("fruta", 1)]),
       opt("cafepos-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 2), it("pastaAmendoim", 1)], "A mais rápida para depois do treino. Bata tudo no liquidificador."),
     ],
@@ -79,13 +79,13 @@ export const SLOTS = {
   cafe: {
     title: "Café da manhã",
     options: [
-      opt("cafe-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("queijoMinas", 1), it("fruta", 1)]),
-      opt("cafe-b", "Pão integral e ovos", [it("ovo", 3), it("paoIntegral", 2), it("banana", 1), it("leite", 1)]),
+      opt("cafe-a", "Ovos com pão", [it("ovo", 3), it("paoFrances", 1), it("fruta", 1)]),
+      opt("cafe-b", "Pão integral, ovos e queijo", [it("ovo", 3), it("paoIntegral", 2), it("queijoMinas", 1), it("fruta", 1)]),
       opt("cafe-c", "Vitamina rápida", [it("leite", 1), it("whey", 1), it("banana", 1), it("aveia", 2), it("pastaAmendoim", 1)], "Bata tudo no liquidificador."),
     ],
   },
-  almoco: { title: "Almoço", options: ALMOCO(4, 2, "almoco") },
-  almocoPos: { title: "Almoço (pós-musculação)", options: ALMOCO(5, 2, "almocopos") },
+  almoco: { title: "Almoço", options: ALMOCO(5, 2, "almoco") },
+  almocoPos: { title: "Almoço (pós-musculação)", options: ALMOCO(6, 2.5, "almocopos") },
   lanche: { title: "Lanche da tarde", options: LANCHE },
   pos: {
     title: "Pós-treino",
@@ -97,9 +97,9 @@ export const SLOTS = {
   jantar: {
     title: "Jantar",
     options: [
-      opt("jantar-a", "Peixe com batata-doce", [it("peixe", 1), it("batataDoce", 1), it("feijao", 1), it("salada", 1), it("azeite", 1)]),
-      opt("jantar-b", "Arroz, feijão e frango", [it("arroz", 4), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)]),
-      opt("jantar-c", "Omelete reforçada", [it("ovo", 3), it("queijoMinas", 1), it("paoFrances", 1), it("salada", 1)], "Para dias sem tempo de cozinhar."),
+      opt("jantar-a", "Peixe com batata-doce", [it("peixe", 1), it("batataDoce", 1), it("salada", 1), it("azeite", 0.5)]),
+      opt("jantar-b", "Arroz com frango e salada", [it("arroz", 4), it("frango", 1), it("salada", 1), it("azeite", 0.5)]),
+      opt("jantar-c", "Omelete com salada", [it("ovo", 3), it("queijoMinas", 1), it("paoIntegral", 1), it("salada", 1)], "Para dias sem tempo de cozinhar."),
     ],
   },
   ceia: {
@@ -263,18 +263,30 @@ export function sumItems(items: PlanItem[]) {
   );
 }
 
-export const PLAN_TARGET_KCAL = 1950;
+export const PLAN_TARGET_KCAL = 1850;
+export const PLAN_TARGET_WEIGHT_KG = 62;
 
 export const PLAN_GUIDELINES = [
-  "Média da semana ≈ 1.950 kcal, com proteína alta em todas as refeições (segura o músculo enquanto o peso desce).",
-  "Peso: rotina entre 63 e 64 kg (média de 7 dias no app); ~62 kg na semana da competição. Categoria Pluma IBJJF = 64,00 kg COM kimono (~1,5–2,3 kg).",
-  "Ritmo: ≈ 0,3–0,5 kg por semana. Pesagem é minutos antes da luta: nada de desidratação — chegue perto de 62 kg na semana anterior.",
-  "Barriga estufada: 1 pão por refeição, menos sal e embutidos, coma devagar, sem refrigerante; feijão e aveia em porções pequenas. Inchaço some em poucos dias — gordura, só com semanas.",
-  "Luta às 7h em jejum: só água antes; café reforçado logo depois. Se sentir fraqueza, leve 1 banana ou café com 1 colher de mel.",
-  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: o lanche vira pré-treino, entra o pós-treino e a ceia sai.",
+  "Meta: chegar a ~62 kg (corporal) para lutar no Pluma IBJJF — 64,00 kg COM kimono (~1,5–2,3 kg).",
+  "Média da semana ≈ 1.850 kcal, proteína alta em todas as refeições (segura músculo e força no déficit).",
+  "Ritmo seguro: 0,3–0,5 kg por semana na média de 7 dias. De 64 → 62 kg: ~4 a 6 semanas.",
+  "Jantar mais leve (sem feijão à noite, pouco azeite) para reduzir a sensação de barriga estufada.",
+  "Luta às 7h em jejum: só água antes; café logo depois. Se sentir fraqueza, leve 1 banana ou café com mel.",
+  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: lanche vira pré-treino, entra o pós e sai a ceia.",
   "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Refeição livre: 1 por semana (domingo), nunca nas 2 semanas antes do campeonato.",
-  "A cada 2 semanas: peso caindo > 0,7 kg/semana ou força caindo → +1 porção de carboidrato por dia. Parado por 2 semanas → −1 porção.",
+  "Peso parado por 2 semanas → tire 1 porção de carboidrato por dia. Caindo > 0,7 kg/semana ou força caindo → volte 1 porção. Não desça abaixo de ~1.700 kcal.",
 ];
+
+/** Protocolo da semana da competição (sem desidratação — a pesagem IBJJF é minutos antes da luta). */
+export const PLAN_FIGHT_WEEK = [
+  "7 dias antes: peso médio perto de 62,5 kg. Siga o cardápio normal e diminua o volume de treino.",
+  "3 dias antes: menos sal, sem embutidos e salgadinhos; menos fibra volumosa (feijão, aveia, salada crua grande). Prefira arroz, batata, frango, peixe e ovos.",
+  "Água: beba normalmente até o dia (cerca de 2–3 L). Não corte água — não dá tempo de reidratar antes da luta.",
+  "Véspera: refeições menores e conhecidas; nada de comida nova ou muito gordurosa.",
+  "Dia: café leve 2–3 h antes (pão com mel, banana, ovos). Pese o kimono em casa antes de sair.",
+  "Depois de pesar: água aos poucos e algo leve (banana, mel ou bolacha de água e sal) entre as lutas.",
+];
+
 
 export const PLAN_SOURCES = [
   { label: "ISSN — Protein and exercise (2017)", url: "https://pubmed.ncbi.nlm.nih.gov/28642676/" },

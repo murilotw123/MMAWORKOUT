@@ -5,9 +5,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Toggle } from "@/components/ui/form";
 import { useUi } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardTitle, InfoNote, ProgressBar, SectionTitle, cn } from "@/components/ui/primitives";
-import { weightGoalStatus } from "@/lib/analytics/weight-goal";
-import { useDataset, useUpdateProfile } from "@/lib/data/hooks";
-import { formatDate } from "@/lib/dates";
+import { deadlinePlan, weightGoalStatus } from "@/lib/analytics/weight-goal";
+import { useDataset, useMutate, useUpdateProfile } from "@/lib/data/hooks";
+import { addDays, formatDate, today } from "@/lib/dates";
 import { PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_TARGET_WEIGHT_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, sumItems, weeklyAverageKcal, type DayMeal } from "@/lib/meal-plan";
 import { fmtNum } from "@/lib/units";
 
@@ -194,19 +194,61 @@ function MealCard({ meal, index }: { meal: DayMeal & { whenShown: string }; inde
 function WeightGoalCard() {
   const { data: ds } = useDataset();
   const update = useUpdateProfile();
-  const { toast } = useUi();
+  const m = useMutate();
+  const { toast, confirm } = useUi();
   if (!ds) return null;
   const g = weightGoalStatus(ds.measurements, PLAN_TARGET_WEIGHT_KG);
-  const start = 64;
-  const progress = g.current === null ? null : Math.max(0, Math.min(100, ((start - g.current) / (start - PLAN_TARGET_WEIGHT_KG)) * 100));
-  const tone = g.pace === "on_track" || g.pace === "reached" ? "green" : g.pace === "too_fast" || g.pace === "gaining" ? "red" : g.pace === "slow" ? "yellow" : "neutral";
-  const paceLabel = { insufficient: "medindo ritmo", on_track: "no ritmo", slow: "lento", too_fast: "rápido demais", gaining: "subindo", reached: "meta atingida" }[g.pace];
+  const goal = ds.goals
+    .filter((x) => x.metric === "weight" && Number(x.target_value) === PLAN_TARGET_WEIGHT_KG && x.status === "active")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const startW = goal?.start_value ?? g.current ?? 64;
+  const plan = goal ? deadlinePlan(Number(startW), goal.start_date, goal.due_date, PLAN_TARGET_WEIGHT_KG, g.current) : null;
+  const tone: "green" | "yellow" | "red" | "neutral" = plan
+    ? { on_plan: "green", done: "green", ahead: "green", behind: "yellow", risky: "red", no_data: "neutral" }[plan.status] as "green" | "yellow" | "red" | "neutral"
+    : g.pace === "on_track" || g.pace === "reached" ? "green" : g.pace === "too_fast" || g.pace === "gaining" ? "red" : g.pace === "slow" ? "yellow" : "neutral";
+  const label = plan
+    ? { on_plan: "no plano", done: "meta atingida", ahead: "adiantado", behind: "atrasado", risky: "prazo arriscado", no_data: "sem pesagens" }[plan.status]
+    : { insufficient: "medindo ritmo", on_track: "no ritmo", slow: "lento", too_fast: "rápido demais", gaining: "subindo", reached: "meta atingida" }[g.pace];
   const basisLabel = { avg7: "média 7 dias", latest: "última pesagem", estimate: "estimativa", none: "" }[g.basis];
-  const targetSet = ds.profile?.target_weight_kg === PLAN_TARGET_WEIGHT_KG;
+  const progress = g.current === null ? null : Math.max(0, Math.min(100, ((Number(startW) - g.current) / Math.max(0.1, Number(startW) - PLAN_TARGET_WEIGHT_KG)) * 100));
+
+  const startPlan = async () => {
+    const begin = g.current ?? 64;
+    const due = addDays(today(), 28);
+    const ok = await confirm({
+      title: `Começar plano: ${fmtNum(begin)} → ${PLAN_TARGET_WEIGHT_KG} kg em 4 semanas?`,
+      message: `Prazo: ${formatDate(due, { withYear: true })}. Ritmo de ~${fmtNum((begin - PLAN_TARGET_WEIGHT_KG) / 4)} kg por semana, com metas semanais. A meta aparece também em Metas.`,
+      confirmLabel: "Começar",
+    });
+    if (!ok) return;
+    try {
+      await m.insert("goals", {
+        title: `Chegar a ${PLAN_TARGET_WEIGHT_KG} kg (categoria Pluma)`,
+        description: "Peso corporal ~62 kg para pesar até 64 kg com kimono (IBJJF). Ritmo de até ~0,5 kg/semana, mantendo força.",
+        category: "primary",
+        horizon: "custom",
+        metric: "weight",
+        unit: "kg",
+        direction: "decrease",
+        start_value: Math.round(begin * 10) / 10,
+        target_value: PLAN_TARGET_WEIGHT_KG,
+        current_value: null,
+        start_date: today(),
+        due_date: due,
+        status: "active",
+        completed_at: null,
+      });
+      if (ds.profile?.target_weight_kg !== PLAN_TARGET_WEIGHT_KG) await update.mutateAsync({ target_weight_kg: PLAN_TARGET_WEIGHT_KG });
+      toast("Plano de 4 semanas iniciado");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Erro", "error");
+    }
+  };
+
   return (
     <Card className="mb-3 border-accent/30">
-      <CardTitle icon={<Target className="h-4 w-4" />} action={<Badge tone={tone}>{paceLabel}</Badge>}>
-        Rumo aos {PLAN_TARGET_WEIGHT_KG} kg
+      <CardTitle icon={<Target className="h-4 w-4" />} action={<Badge tone={tone}>{label}</Badge>}>
+        Rumo aos {PLAN_TARGET_WEIGHT_KG} kg{plan ? ` até ${formatDate(plan.dueDate)}` : ""}
       </CardTitle>
       <div className="flex items-end justify-between">
         <div>
@@ -215,26 +257,43 @@ function WeightGoalCard() {
         </div>
         <div className="text-right text-xs text-muted">
           {g.remaining !== null && g.remaining > 0 && <p>faltam {fmtNum(g.remaining)} kg</p>}
-          {g.perWeek !== null && <p>{g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana</p>}
-          {g.eta && <p>previsão: {formatDate(g.eta[0])} – {formatDate(g.eta[1])}</p>}
+          {plan ? (
+            <>
+              <p>esperado hoje: {fmtNum(plan.expectedToday)} kg</p>
+              <p>{fmtNum(plan.weeksLeft)} semana(s) restantes</p>
+            </>
+          ) : (
+            <>
+              {g.perWeek !== null && <p>{g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana</p>}
+              {g.eta && <p>previsão: {formatDate(g.eta[0])} – {formatDate(g.eta[1])}</p>}
+            </>
+          )}
         </div>
       </div>
       <ProgressBar value={progress} tone={tone === "red" ? "red" : tone === "yellow" ? "yellow" : "green"} className="mt-2" />
-      <p className="mt-2 text-xs leading-5 text-muted">{g.message}</p>
-      {!targetSet && (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="mt-2"
-          loading={update.isPending}
-          onClick={() =>
-            update
-              .mutateAsync({ target_weight_kg: PLAN_TARGET_WEIGHT_KG })
-              .then(() => toast(`Meta de peso definida: ${PLAN_TARGET_WEIGHT_KG} kg`))
-              .catch((e) => toast(e.message, "error"))
-          }
-        >
-          Usar {PLAN_TARGET_WEIGHT_KG} kg como meta de peso do app
+
+      {plan && (
+        <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+          {plan.checkpoints.map((c) => {
+            const past = c.date <= today();
+            const hit = past && g.current !== null && g.current <= c.weight + 0.2;
+            return (
+              <div key={c.week} className={cn("rounded-lg py-1.5", hit ? "bg-accent-soft text-accent" : past ? "bg-warn-soft text-warn" : "bg-surface-2 text-muted")}>
+                <p className="text-[10px]">Sem {c.week}</p>
+                <p className="tabular text-sm font-semibold">{fmtNum(c.weight)}</p>
+                <p className="text-[10px]">{formatDate(c.date)}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="mt-2 text-xs leading-5 text-muted">{plan ? plan.message : g.message}</p>
+      {plan && g.perWeek !== null && <p className="mt-1 text-[11px] text-subtle">Ritmo medido: {g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana · necessário: {fmtNum(plan.neededPerWeek ?? 0, 2)} kg/semana</p>}
+
+      {!goal && (
+        <Button size="sm" className="mt-3" onClick={startPlan} loading={m.pending}>
+          Começar plano de 4 semanas
         </Button>
       )}
     </Card>

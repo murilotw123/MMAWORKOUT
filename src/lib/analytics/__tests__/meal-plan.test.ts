@@ -104,3 +104,26 @@ describe("rumo aos 62 kg", () => {
     expect(weightGoalStatus(series(-0.15), 62, D).pace).toBe("too_fast");
   });
 });
+
+import { deadlinePlan } from "../weight-goal";
+
+describe("plano de 4 semanas até 62 kg", () => {
+  const S = "2026-12-11";
+  const DUE = "2027-01-08";
+  it("metas semanais lineares de 64 → 62", () => {
+    const p = deadlinePlan(64, S, DUE, 62, 64, S);
+    expect(p.weeksTotal).toBe(4);
+    expect(p.checkpoints.map((c) => c.weight)).toEqual([63.5, 63, 62.5, 62]);
+    expect(p.neededPerWeek).toBeCloseTo(0.5);
+    expect(p.status).toBe("on_plan");
+  });
+  it("detecta atraso, adiantamento e prazo arriscado", () => {
+    expect(deadlinePlan(64, S, DUE, 62, 63.5, "2026-12-25").status).toBe("behind");
+    expect(deadlinePlan(64, S, DUE, 62, 62.2, "2026-12-25").status).toBe("ahead");
+    expect(deadlinePlan(64, S, DUE, 62, 63.9, "2027-01-04").status).toBe("risky");
+    expect(deadlinePlan(64, S, DUE, 62, 61.9, "2027-01-04").status).toBe("done");
+  });
+  it("sem pesagens pede registros", () => {
+    expect(deadlinePlan(64, S, DUE, 62, null, S).status).toBe("no_data");
+  });
+});

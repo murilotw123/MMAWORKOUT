@@ -148,6 +148,12 @@ await step("alimentação mostra somente o cardápio", async () => {
   await go("/nutrition");
   await page.getByText(/Rumo aos 62 kg/).first().waitFor();
   await page.getByText("Semana da competição").waitFor();
+  await page.getByRole("button", { name: "Começar plano de 4 semanas" }).click();
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await toast("Plano de 4 semanas iniciado");
+  await page.getByText("Sem 4").waitFor();
+  // usuário de teste pesa 66,4 kg: 4,4 kg em 4 semanas deve ser sinalizado como arriscado
+  await page.getByText("prazo arriscado").waitFor();
   for (const t of ["Diário", "Resumo", "Alimentos"]) {
     if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
   }

@@ -269,7 +269,7 @@ export const PLAN_TARGET_WEIGHT_KG = 62;
 export const PLAN_GUIDELINES = [
   "Meta: chegar a ~62 kg (corporal) para lutar no Pluma IBJJF — 64,00 kg COM kimono (~1,5–2,3 kg).",
   "Média da semana ≈ 1.850 kcal, proteína alta em todas as refeições (segura músculo e força no déficit).",
-  "Ritmo seguro: 0,3–0,5 kg por semana na média de 7 dias. De 64 → 62 kg: ~4 a 6 semanas.",
+  "Plano de 4 semanas: 64 → 63,5 → 63 → 62,5 → 62 kg (≈ 0,5 kg/semana, o limite seguro). A 1ª semana costuma cair mais (água e inchaço) — não se empolgue nem corte mais comida.",
   "Jantar mais leve (sem feijão à noite, pouco azeite) para reduzir a sensação de barriga estufada.",
   "Luta às 7h em jejum: só água antes; café logo depois. Se sentir fraqueza, leve 1 banana ou café com mel.",
   "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: lanche vira pré-treino, entra o pós e sai a ceia.",

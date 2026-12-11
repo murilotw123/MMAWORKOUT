@@ -113,6 +113,30 @@ export const SLOTS = {
       opt("ceia-c", "Atum", [it("atum", 1)], "Pode temperar com azeite, limão e cebola."),
     ],
   },
+  jantarMant: {
+    title: "Jantar",
+    options: [
+      opt("jantarm-a", "Peixe com batata-doce e feijão", [it("peixe", 1), it("batataDoce", 1), it("feijao", 1), it("salada", 1), it("azeite", 1)]),
+      opt("jantarm-b", "Arroz, feijão e frango", [it("arroz", 5), it("feijao", 1), it("frango", 1), it("salada", 1), it("azeite", 1)]),
+      opt("jantarm-c", "Omelete com pão e salada", [it("ovo", 3), it("queijoMinas", 1), it("paoFrances", 1), it("salada", 1), it("azeite", 0.5)], "Para dias sem tempo de cozinhar."),
+    ],
+  },
+  almocoMant: {
+    title: "Almoço",
+    options: ALMOCO(6, 2.5, "almocom").map((o) => ({ ...o, items: [...o.items, it("fruta", 1)] })),
+  },
+  almocoPosMant: {
+    title: "Almoço (pós-musculação)",
+    options: ALMOCO(7, 3, "almocoposm").map((o) => ({ ...o, items: [...o.items, it("fruta", 1)] })),
+  },
+  ceiaMant: {
+    title: "Ceia",
+    options: [
+      opt("ceiam-a", "Iogurte com aveia", [it("iogurte", 1), it("aveia", 2)]),
+      opt("ceiam-b", "Leite com castanhas", [it("leite", 1), it("castanhas", 1)]),
+      opt("ceiam-c", "Atum com pão", [it("atum", 1), it("paoIntegral", 1)]),
+    ],
+  },
   posNoite: {
     title: "Pós-treino (noite, sem carboidrato)",
     options: [
@@ -243,16 +267,25 @@ export function dayPlanFor(weekday: number): DayPlan {
   return WEEK_PLAN.find((d) => d.weekday === weekday) ?? WEEK_PLAN[0];
 }
 
-/** Refeições do dia, considerando treino à noite (quando opcional). */
-export function mealsOfDay(day: DayPlan, night: boolean): (DayMeal & { whenShown: string })[] {
+/**
+ * Fases do plano de peso:
+ * - "secagem": acima da faixa de rotina ou preparando competição — sem carboidrato à noite.
+ * - "manutencao": dentro da faixa de rotina (63–64 kg) — carboidrato volta à noite.
+ */
+export type PlanMode = "secagem" | "manutencao";
+
+const MAINTENANCE_SWAP: Partial<Record<SlotKey, SlotKey>> = { jantar: "jantarMant", ceia: "ceiaMant", posNoite: "pos", almoco: "almocoMant", almocoPos: "almocoPosMant" };
+
+/** Refeições do dia, considerando treino à noite (quando opcional) e a fase do plano. */
+export function mealsOfDay(day: DayPlan, night: boolean, mode: PlanMode = "secagem"): (DayMeal & { whenShown: string })[] {
   return day.meals
     .filter((m) => (night ? !m.noNight : !m.nightOnly))
-    .map((m) => ({ ...m, whenShown: night && m.whenNight ? m.whenNight : m.when }));
+    .map((m) => ({ ...m, slot: mode === "manutencao" ? MAINTENANCE_SWAP[m.slot] ?? m.slot : m.slot, whenShown: night && m.whenNight ? m.whenNight : m.when }));
 }
 
 /** Faixa estimada do dia (menor e maior opção de cada refeição). */
-export function dayRange(day: DayPlan, night = false) {
-  const meals = mealsOfDay(day, night);
+export function dayRange(day: DayPlan, night = false, mode: PlanMode = "secagem") {
+  const meals = mealsOfDay(day, night, mode);
   const totals = meals.map((m) => SLOTS[m.slot].options.map((o) => sumItems(o.items)));
   const pick = (fn: (...n: number[]) => number, k: "kcal" | "protein_g") => totals.reduce((s, opts) => s + fn(...opts.map((o) => o[k])), 0);
   return {
@@ -262,12 +295,23 @@ export function dayRange(day: DayPlan, night = false) {
 }
 
 /** Média semanal estimada (ponto médio de cada dia, sem treinos noturnos opcionais). */
-export function weeklyAverageKcal(): number {
+export function weeklyAverageKcal(mode: PlanMode = "secagem"): number {
   const mids = WEEK_PLAN.map((d) => {
-    const r = dayRange(d);
+    const r = dayRange(d, false, mode);
     return (r.kcal[0] + r.kcal[1]) / 2;
   });
   return mids.reduce((a, b) => a + b, 0) / mids.length;
+}
+
+/** Faixa de peso de rotina e alvo de competição (peso corporal ao acordar). */
+export const ROUTINE_RANGE_KG: [number, number] = [63, 64];
+export const COMPETITION_TARGET_KG = 62;
+
+/** Fase recomendada pelo peso médio atual; competição ativa força a secagem. */
+export function recommendedMode(currentKg: number | null, competitionActive: boolean): PlanMode {
+  if (competitionActive) return "secagem";
+  if (currentKg !== null && currentKg > ROUTINE_RANGE_KG[1] + 0.2) return "secagem";
+  return "manutencao";
 }
 
 export function sumItems(items: PlanItem[]) {
@@ -280,22 +324,22 @@ export function sumItems(items: PlanItem[]) {
 export const PLAN_TARGET_KCAL = 1750;
 /** Ritmo-alvo de perda (kg por semana). */
 export const PLAN_RATE_KG_WEEK = 0.5;
-export const PLAN_TARGET_WEIGHT_KG = 62;
+export const PLAN_TARGET_WEIGHT_KG = 63.5;
 
 export const PLAN_GUIDELINES = [
-  "Meta: sair da média de ~65–66 kg ao acordar para 62–63 kg, perdendo ~0,5 kg por semana (≈ 6 semanas para 3 kg). Pluma IBJJF = 64,00 kg COM kimono (~1,5–2,3 kg).",
-  "Estratégia: cortar o carboidrato da noite. Jantar, ceia e pós-treino da noite SEM carboidrato (inclusive depois da musculação ou da luta à noite). Carboidrato só no café, almoço e lanche da tarde.",
-  "Média da semana ≈ 1.750 kcal, proteína alta em todas as refeições (segura músculo e força).",
-  "Gramaturas de segunda a sexta: pese os alimentos já prontos (arroz, feijão, carnes cozidos/grelhados). No fim de semana, use as medidas caseiras — o importante é manter proteína em todas as refeições e nada de carboidrato à noite.",
-  "Pese-se ao acordar, depois do banheiro, 3–4x por semana. Compare a média de 7 dias — o peso de um dia varia 1 kg fácil.",
+  "Peso de rotina: 63–64 kg ao acordar (média de 7 dias). Só desce para ~62 kg na preparação de cada competição (Pluma IBJJF = 64,00 kg COM kimono).",
+  "Secagem (acima de 64 kg ou preparando competição): jantar, ceia e pós-treino da noite SEM carboidrato; ~1.750 kcal; ~0,5 kg/semana.",
+  "Manutenção (dentro de 63–64 kg): carboidrato volta à noite e as calorias sobem. Foco em subir cargas e ganhar músculo sem ganhar gordura.",
+  "Saiu da faixa por 2 semanas (média acima de 64,2 kg)? O app volta para a secagem até entrar de novo.",
+  "Gramaturas de segunda a sexta: pese os alimentos já prontos. No fim de semana, medidas caseiras — proteína em todas as refeições.",
   "Luta às 7h em jejum: só água antes; café logo depois. Se sentir fraqueza, leve 1 banana ou café com mel.",
-  "Treinou à noite na segunda ou quarta? Ative “Treino à noite”: lanche vira pré-treino, entra o pós-treino (sem carboidrato) e sai a ceia.",
-  "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Refeição livre: 1 por semana (domingo), nunca nas 2 semanas antes do campeonato.",
-  "Sinais de exagero: força caindo nos básicos, sem gás no rola, tontura ou sono ruim por vários dias → volte 1 porção de carboidrato no almoço ou lanche.",
+  "Cardio de sexta a domingo: leve (caminhada rápida ou bike, 30–40 min). Refeição livre: 1 por semana (domingo); nunca nas 2 semanas antes do campeonato.",
+  "Sinais de exagero na secagem: força caindo, sem gás no rola, tontura ou sono ruim por vários dias → volte 1 porção de carboidrato no almoço ou lanche.",
 ];
 
 /** Protocolo da semana da competição (sem desidratação — a pesagem IBJJF é minutos antes da luta). */
 export const PLAN_FIGHT_WEEK = [
+  "Modo competição: a descida de ~63,5 para ~62 kg leva ~3–4 semanas. Ative com antecedência.",
   "7 dias antes: peso médio perto de 62,5 kg. Siga o cardápio normal e diminua o volume de treino.",
   "3 dias antes: menos sal, sem embutidos e salgadinhos; menos fibra volumosa (feijão, aveia, salada crua grande). Prefira arroz, batata, frango, peixe e ovos.",
   "Água: beba normalmente até o dia (cerca de 2–3 L). Não corte água — não dá tempo de reidratar antes da luta.",

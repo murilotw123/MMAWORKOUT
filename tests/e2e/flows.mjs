@@ -146,14 +146,20 @@ await step("sessão de jiu-jitsu", async () => {
 
 await step("alimentação mostra somente o cardápio", async () => {
   await go("/nutrition");
-  await page.getByText(/Rumo aos 62 kg/).first().waitFor();
+  await page.getByText(/Peso de rotina 63–64 kg/).first().waitFor();
   await page.getByText("Semana da competição").waitFor();
-  await page.getByRole("button", { name: /Começar plano/ }).click();
+  // usuário de teste pesa 66,4 kg → acima da faixa → secagem recomendada
+  await page.getByText("Secagem (recomendado)").waitFor();
+  await page.getByRole("button", { name: /Começar secagem/ }).click();
   await page.getByRole("button", { name: "Começar", exact: true }).click();
-  // usuário de teste pesa 66,4 kg: 4,4 kg a 0,5 kg/semana → 9 semanas
-  await toast("Plano de 9 semanas iniciado");
-  await page.getByText("Sem 9").waitFor();
+  // 66,4 → 63,5 kg a 0,5 kg/semana → 6 semanas
+  await toast("Plano de 6 semanas iniciado");
+  await page.getByText("Sem 6").waitFor();
   await page.getByText("no plano").first().waitFor();
+  await page.getByRole("tab", { name: /Manutenção/ }).click();
+  await page.getByText("Jantar", { exact: true }).waitFor();
+  await page.getByRole("tab", { name: /Secagem/ }).click();
+  await page.getByText("Jantar (sem carboidrato)").waitFor();
   for (const t of ["Diário", "Resumo", "Alimentos"]) {
     if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
   }

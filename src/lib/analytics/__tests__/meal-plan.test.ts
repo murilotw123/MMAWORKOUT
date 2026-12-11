@@ -152,3 +152,27 @@ describe("gramaturas", () => {
     expect(WEEK_PLAN.filter((d) => d.weekend).map((d) => d.id).sort()).toEqual(["dom", "sab"]);
   });
 });
+
+import { recommendedMode } from "../../meal-plan";
+
+describe("fases: secagem × manutenção (rotina 63–64 kg)", () => {
+  it("acima de 64,2 kg ou com competição ativa → secagem; na faixa → manutenção", () => {
+    expect(recommendedMode(65.5, false)).toBe("secagem");
+    expect(recommendedMode(63.6, false)).toBe("manutencao");
+    expect(recommendedMode(63.6, true)).toBe("secagem");
+    expect(recommendedMode(null, false)).toBe("manutencao");
+  });
+  it("manutenção ~2.050 kcal, ~250–350 kcal acima da secagem, com carboidrato à noite", () => {
+    const sec = weeklyAverageKcal("secagem");
+    const man = weeklyAverageKcal("manutencao");
+    expect(man).toBeGreaterThan(1950);
+    expect(man).toBeLessThan(2200);
+    expect(man - sec).toBeGreaterThan(200);
+    const seg = mealsOfDay(WEEK_PLAN.find((d) => d.id === "seg")!, true, "manutencao").map((m) => m.slot);
+    expect(seg).toContain("jantarMant");
+    expect(seg).toContain("pos");
+    expect(seg).not.toContain("jantar");
+    const carbsJantar = Math.max(...SLOTS.jantarMant.options.map((o) => sumItems(o.items).carbs_g));
+    expect(carbsJantar).toBeGreaterThan(30);
+  });
+});

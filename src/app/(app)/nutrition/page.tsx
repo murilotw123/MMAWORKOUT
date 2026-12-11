@@ -8,7 +8,10 @@ import { Badge, Button, Card, CardTitle, InfoNote, ProgressBar, SectionTitle, cn
 import { deadlinePlan, weightGoalStatus } from "@/lib/analytics/weight-goal";
 import { useDataset, useMutate, useUpdateProfile } from "@/lib/data/hooks";
 import { addDays, formatDate, today } from "@/lib/dates";
-import { PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_RATE_KG_WEEK, PLAN_TARGET_WEIGHT_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, sumItems, weeklyAverageKcal, type DayMeal } from "@/lib/meal-plan";
+import { COMPETITION_TARGET_KG, PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_RATE_KG_WEEK, PLAN_TARGET_WEIGHT_KG, ROUTINE_RANGE_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, recommendedMode, sumItems, weeklyAverageKcal, type DayMeal, type PlanMode } from "@/lib/meal-plan";
+import type { Dataset } from "@/lib/analytics/dataset";
+import { Input } from "@/components/ui/form";
+import { Segmented } from "@/components/ui/primitives";
 import { fmtNum } from "@/lib/units";
 
 const r50 = (n: number) => Math.round(n / 50) * 50;
@@ -16,9 +19,18 @@ const r5 = (n: number) => Math.round(n / 5) * 5;
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 const SHORT: Record<number, string> = { 0: "Dom", 1: "Seg", 2: "Ter", 3: "Qua", 4: "Qui", 5: "Sex", 6: "Sáb" };
 
+const isCompetitionGoal = (g: Dataset["goals"][number]) => g.metric === "weight" && g.status === "active" && Number(g.target_value) <= COMPETITION_TARGET_KG + 0.5;
+const isRoutineGoal = (g: Dataset["goals"][number]) => g.metric === "weight" && g.status === "active" && Number(g.target_value) === PLAN_TARGET_WEIGHT_KG;
+
 export default function NutritionPage() {
+  const { data: ds } = useDataset();
   const [weekday, setWeekday] = useState<number>(1);
   const [night, setNight] = useState(false);
+  const [modeOverride, setModeOverride] = useState<PlanMode | null>(null);
+  const current = ds ? weightGoalStatus(ds.measurements, PLAN_TARGET_WEIGHT_KG).current : null;
+  const competition = ds ? ds.goals.some(isCompetitionGoal) : false;
+  const recommended = recommendedMode(current, competition);
+  const mode = modeOverride ?? recommended;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setWeekday(new Date().getDay());
@@ -26,15 +38,32 @@ export default function NutritionPage() {
 
   const day = dayPlanFor(weekday);
   const isNight = Boolean(day.nightOptional && night);
-  const range = dayRange(day, isNight);
-  const meals = mealsOfDay(day, isNight);
+  const range = dayRange(day, isNight, mode);
+  const meals = mealsOfDay(day, isNight, mode);
   const todayWd = typeof window === "undefined" ? -1 : new Date().getDay();
 
   return (
     <div>
-      <PageHeader title="Alimentação" subtitle={`Rumo aos ${PLAN_TARGET_WEIGHT_KG} kg · média ~${r50(weeklyAverageKcal())} kcal/dia`} />
+      <PageHeader title="Alimentação" subtitle={`Peso de rotina ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg · ${mode === "secagem" ? "secagem" : "manutenção"} · média ~${r50(weeklyAverageKcal(mode))} kcal/dia`} />
 
       <WeightGoalCard />
+
+      <Card className="mb-3 p-3">
+        <p className="mb-2 text-xs text-muted">Fase do cardápio</p>
+        <Segmented
+          value={mode}
+          onChange={(v) => setModeOverride(v === recommended ? null : v)}
+          options={[
+            { value: "secagem", label: recommended === "secagem" ? "Secagem (recomendado)" : "Secagem" },
+            { value: "manutencao", label: recommended === "manutencao" ? "Manutenção (recomendado)" : "Manutenção" },
+          ]}
+        />
+        <p className="mt-2 text-[11px] leading-4 text-subtle">
+          {mode === "secagem"
+            ? `Sem carboidrato à noite, ~${r50(weeklyAverageKcal("secagem"))} kcal/dia. ${competition ? "Modo competição ativo." : `Até a média ficar entre ${ROUTINE_RANGE_KG[0]} e ${ROUTINE_RANGE_KG[1]} kg.`}`
+            : `Carboidrato volta à noite, ~${r50(weeklyAverageKcal("manutencao"))} kcal/dia. Manter ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg e subir cargas.`}
+        </p>
+      </Card>
 
       <div className="mt-3 grid grid-cols-7 gap-1">
         {ORDER.map((wd) => (
@@ -92,7 +121,7 @@ export default function NutritionPage() {
 
       <div className="mt-3 space-y-3">
         {meals.map((m, i) => (
-          <MealCard key={`${day.id}-${m.slot}-${isNight}`} meal={m} index={i + 1} weekend={Boolean(day.weekend)} />
+          <MealCard key={`${day.id}-${m.slot}-${isNight}-${mode}`} meal={m} index={i + 1} weekend={Boolean(day.weekend)} />
         ))}
       </div>
 
@@ -212,51 +241,92 @@ function WeightGoalCard() {
   const update = useUpdateProfile();
   const m = useMutate();
   const { toast, confirm } = useUi();
+  const [compDate, setCompDate] = useState("");
   if (!ds) return null;
-  const g = weightGoalStatus(ds.measurements, PLAN_TARGET_WEIGHT_KG);
-  const goal = ds.goals
-    .filter((x) => x.metric === "weight" && Number(x.target_value) === PLAN_TARGET_WEIGHT_KG && x.status === "active")
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  const startW = goal?.start_value ?? g.current ?? 64;
-  const plan = goal ? deadlinePlan(Number(startW), goal.start_date, goal.due_date, PLAN_TARGET_WEIGHT_KG, g.current) : null;
+  const compGoal = ds.goals.filter(isCompetitionGoal).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const routineGoal = ds.goals.filter(isRoutineGoal).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const goal = compGoal ?? routineGoal;
+  const target = compGoal ? Number(compGoal.target_value) : PLAN_TARGET_WEIGHT_KG;
+  const g = weightGoalStatus(ds.measurements, target);
+  const inRange = g.current !== null && g.current >= ROUTINE_RANGE_KG[0] - 0.2 && g.current <= ROUTINE_RANGE_KG[1] + 0.2;
+  const startW = goal?.start_value ?? g.current ?? 65;
+  const plan = goal ? deadlinePlan(Number(startW), goal.start_date, goal.due_date, target, g.current) : null;
   const tone: "green" | "yellow" | "red" | "neutral" = plan
-    ? { on_plan: "green", done: "green", ahead: "green", behind: "yellow", risky: "red", no_data: "neutral" }[plan.status] as "green" | "yellow" | "red" | "neutral"
-    : g.pace === "on_track" || g.pace === "reached" ? "green" : g.pace === "too_fast" || g.pace === "gaining" ? "red" : g.pace === "slow" ? "yellow" : "neutral";
+    ? ({ on_plan: "green", done: "green", ahead: "green", behind: "yellow", risky: "red", no_data: "neutral" } as const)[plan.status]
+    : inRange ? "green" : g.current === null ? "neutral" : "yellow";
   const label = plan
     ? { on_plan: "no plano", done: "meta atingida", ahead: "adiantado", behind: "atrasado", risky: "prazo arriscado", no_data: "sem pesagens" }[plan.status]
-    : { insufficient: "medindo ritmo", on_track: "no ritmo", slow: "lento", too_fast: "rápido demais", gaining: "subindo", reached: "meta atingida" }[g.pace];
+    : inRange ? "na faixa" : g.current === null ? "sem pesagens" : g.current > ROUTINE_RANGE_KG[1] ? "acima da faixa" : "abaixo da faixa";
   const basisLabel = { avg7: "média 7 dias", latest: "última pesagem", estimate: "estimativa", none: "" }[g.basis];
-  const progress = g.current === null ? null : Math.max(0, Math.min(100, ((Number(startW) - g.current) / Math.max(0.1, Number(startW) - PLAN_TARGET_WEIGHT_KG)) * 100));
+  const progress = g.current === null ? null : Math.max(0, Math.min(100, ((Number(startW) - g.current) / Math.max(0.1, Number(startW) - target)) * 100));
 
-  const startPlan = async () => {
-    const begin = g.current ?? 64;
-    const weeks = Math.max(4, Math.ceil((begin - PLAN_TARGET_WEIGHT_KG) / PLAN_RATE_KG_WEEK));
+  const createGoal = async (tgt: number, due: string, title: string, description: string, begin: number) => {
+    await m.insert("goals", {
+      title,
+      description,
+      category: "primary",
+      horizon: "custom",
+      metric: "weight",
+      unit: "kg",
+      direction: "decrease",
+      start_value: Math.round(begin * 10) / 10,
+      target_value: tgt,
+      current_value: null,
+      start_date: today(),
+      due_date: due,
+      status: "active",
+      completed_at: null,
+    });
+  };
+
+  const startRoutineCut = async () => {
+    const begin = g.current ?? 65;
+    const weeks = Math.max(2, Math.ceil((begin - PLAN_TARGET_WEIGHT_KG) / PLAN_RATE_KG_WEEK));
     const due = addDays(today(), weeks * 7);
     const ok = await confirm({
-      title: `Começar plano: ${fmtNum(begin)} → ${PLAN_TARGET_WEIGHT_KG} kg em ${weeks} semanas?`,
-      message: `Prazo: ${formatDate(due, { withYear: true })}. Ritmo de ~${fmtNum((begin - PLAN_TARGET_WEIGHT_KG) / weeks, 2)} kg por semana, com metas semanais. A meta aparece também em Metas.`,
+      title: `Secagem: ${fmtNum(begin)} → ${fmtNum(PLAN_TARGET_WEIGHT_KG)} kg em ${weeks} semanas?`,
+      message: `Prazo: ${formatDate(due, { withYear: true })}, ~${fmtNum((begin - PLAN_TARGET_WEIGHT_KG) / weeks, 2)} kg/semana. Ao entrar na faixa de ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg, o cardápio passa para manutenção.`,
       confirmLabel: "Começar",
     });
     if (!ok) return;
     try {
-      await m.insert("goals", {
-        title: `Chegar a ${PLAN_TARGET_WEIGHT_KG} kg (categoria Pluma)`,
-        description: "Peso corporal ~62 kg para pesar até 64 kg com kimono (IBJJF). Ritmo de até ~0,5 kg/semana, mantendo força.",
-        category: "primary",
-        horizon: "custom",
-        metric: "weight",
-        unit: "kg",
-        direction: "decrease",
-        start_value: Math.round(begin * 10) / 10,
-        target_value: PLAN_TARGET_WEIGHT_KG,
-        current_value: null,
-        start_date: today(),
-        due_date: due,
-        status: "active",
-        completed_at: null,
-      });
+      await createGoal(PLAN_TARGET_WEIGHT_KG, due, `Entrar na faixa de ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg`, "Peso de rotina forte; descer para ~62 kg só na preparação de competição.", begin);
       if (ds.profile?.target_weight_kg !== PLAN_TARGET_WEIGHT_KG) await update.mutateAsync({ target_weight_kg: PLAN_TARGET_WEIGHT_KG });
       toast(`Plano de ${weeks} semanas iniciado`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Erro", "error");
+    }
+  };
+
+  const startCompetition = async () => {
+    if (!compDate || compDate <= today()) return toast("Escolha a data do campeonato (no futuro).", "error");
+    const begin = g.current ?? 64;
+    const days = Math.round((Date.parse(compDate) - Date.parse(today())) / 86_400_000);
+    const perWeek = (begin - COMPETITION_TARGET_KG) / Math.max(1, days / 7);
+    const ok = await confirm({
+      title: `Modo competição: ${fmtNum(begin)} → ${COMPETITION_TARGET_KG} kg até ${formatDate(compDate, { withYear: true })}?`,
+      message:
+        perWeek > 0.8
+          ? `Atenção: seriam ~${fmtNum(perWeek, 2)} kg/semana — arriscado para força. Se puder, ative com mais antecedência (3–4 semanas).`
+          : `Ritmo de ~${fmtNum(Math.max(0, perWeek), 2)} kg/semana. O cardápio passa para secagem até o campeonato.`,
+      confirmLabel: "Ativar",
+    });
+    if (!ok) return;
+    try {
+      if (routineGoal) await m.update("goals", routineGoal.id, { status: "paused" });
+      await createGoal(COMPETITION_TARGET_KG, compDate, `Competição: ${COMPETITION_TARGET_KG} kg em ${formatDate(compDate, { withYear: true })}`, "Pluma IBJJF: até 64,00 kg com kimono. Sem desidratação — seguir o protocolo da semana da competição.", begin);
+      toast("Modo competição ativado");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Erro", "error");
+    }
+  };
+
+  const endCompetition = async () => {
+    if (!compGoal) return;
+    if (!(await confirm({ title: "Encerrar modo competição?", message: "O cardápio volta para a fase recomendada pelo seu peso (faixa de rotina 63–64 kg).", confirmLabel: "Encerrar" }))) return;
+    try {
+      await m.update("goals", compGoal.id, { status: g.current !== null && g.current <= COMPETITION_TARGET_KG + 0.1 ? "achieved" : "cancelled", completed_at: new Date().toISOString() });
+      toast("Modo competição encerrado");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Erro", "error");
     }
@@ -265,7 +335,7 @@ function WeightGoalCard() {
   return (
     <Card className="mb-3 border-accent/30">
       <CardTitle icon={<Target className="h-4 w-4" />} action={<Badge tone={tone}>{label}</Badge>}>
-        Rumo aos {PLAN_TARGET_WEIGHT_KG} kg{plan ? ` até ${formatDate(plan.dueDate)}` : ""}
+        {compGoal ? `Competição · ${COMPETITION_TARGET_KG} kg até ${formatDate(compGoal.due_date)}` : `Peso de rotina ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg`}
       </CardTitle>
       <div className="flex items-end justify-between">
         <div>
@@ -273,21 +343,18 @@ function WeightGoalCard() {
           <p className="text-[11px] text-subtle">{basisLabel}</p>
         </div>
         <div className="text-right text-xs text-muted">
-          {g.remaining !== null && g.remaining > 0 && <p>faltam {fmtNum(g.remaining)} kg</p>}
+          {g.remaining !== null && g.remaining > 0 && <p>faltam {fmtNum(g.remaining)} kg até {fmtNum(target)}</p>}
           {plan ? (
             <>
               <p>esperado hoje: {fmtNum(plan.expectedToday)} kg</p>
               <p>{fmtNum(plan.weeksLeft)} semana(s) restantes</p>
             </>
           ) : (
-            <>
-              {g.perWeek !== null && <p>{g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana</p>}
-              {g.eta && <p>previsão: {formatDate(g.eta[0])} – {formatDate(g.eta[1])}</p>}
-            </>
+            g.perWeek !== null && <p>{g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana</p>
           )}
         </div>
       </div>
-      <ProgressBar value={progress} tone={tone === "red" ? "red" : tone === "yellow" ? "yellow" : "green"} className="mt-2" />
+      {(plan || !inRange) && <ProgressBar value={progress} tone={tone === "red" ? "red" : tone === "yellow" ? "yellow" : "green"} className="mt-2" />}
 
       {plan && (
         <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto text-center">
@@ -305,14 +372,35 @@ function WeightGoalCard() {
         </div>
       )}
 
-      <p className="mt-2 text-xs leading-5 text-muted">{plan ? plan.message : g.message}</p>
-      {plan && g.perWeek !== null && <p className="mt-1 text-[11px] text-subtle">Ritmo medido: {g.perWeek >= 0 ? "+" : ""}{fmtNum(g.perWeek, 2)} kg/semana · necessário: {fmtNum(plan.neededPerWeek ?? 0, 2)} kg/semana</p>}
+      <p className="mt-2 text-xs leading-5 text-muted">
+        {plan
+          ? plan.message
+          : inRange
+            ? "Na faixa de rotina. Cardápio de manutenção: mantenha o peso e suba as cargas."
+            : g.current !== null && g.current > ROUTINE_RANGE_KG[1]
+              ? "Acima da faixa: siga a secagem até a média entrar em 63–64 kg."
+              : g.message}
+      </p>
 
-      {!goal && (
-        <Button size="sm" className="mt-3" onClick={startPlan} loading={m.pending}>
-          Começar plano (~{PLAN_RATE_KG_WEEK} kg/semana)
-        </Button>
-      )}
+      <div className="mt-3 space-y-2">
+        {!goal && g.current !== null && g.current > ROUTINE_RANGE_KG[1] + 0.2 && (
+          <Button size="sm" onClick={startRoutineCut} loading={m.pending}>
+            Começar secagem até {fmtNum(PLAN_TARGET_WEIGHT_KG)} kg (~{PLAN_RATE_KG_WEEK} kg/semana)
+          </Button>
+        )}
+        {compGoal ? (
+          <Button size="sm" variant="secondary" onClick={endCompetition}>
+            Encerrar modo competição
+          </Button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Input type="date" value={compDate} min={addDays(today(), 1)} onChange={(e) => setCompDate(e.target.value)} aria-label="Data do campeonato" className="h-9 w-40" />
+            <Button size="sm" variant="secondary" onClick={startCompetition} loading={m.pending}>
+              Modo competição
+            </Button>
+          </div>
+        )}
+      </div>
     </Card>
   );
 }

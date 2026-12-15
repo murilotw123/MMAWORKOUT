@@ -8,7 +8,7 @@ import { Badge, Button, Card, CardTitle, InfoNote, ProgressBar, SectionTitle, cn
 import { deadlinePlan, weightGoalStatus } from "@/lib/analytics/weight-goal";
 import { useDataset, useMutate, useUpdateProfile } from "@/lib/data/hooks";
 import { addDays, formatDate, today } from "@/lib/dates";
-import { COMPETITION_TARGET_KG, PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_RATE_KG_WEEK, PLAN_TARGET_WEIGHT_KG, ROUTINE_RANGE_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, recommendedMode, sumItems, weeklyAverageKcal, type DayMeal, type PlanMode } from "@/lib/meal-plan";
+import { COMPETITION_TARGET_KG, PLAN_B, PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_RATE_KG_WEEK, PLAN_TARGET_WEIGHT_KG, ROUTINE_RANGE_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, recommendedMode, sumItems, weeklyAverageKcal, type DayMeal, type PlanMode } from "@/lib/meal-plan";
 import type { Dataset } from "@/lib/analytics/dataset";
 import { Input } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/primitives";
@@ -19,8 +19,11 @@ const r5 = (n: number) => Math.round(n / 5) * 5;
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 const SHORT: Record<number, string> = { 0: "Dom", 1: "Seg", 2: "Ter", 3: "Qua", 4: "Qui", 5: "Sex", 6: "Sáb" };
 
-const isCompetitionGoal = (g: Dataset["goals"][number]) => g.metric === "weight" && g.status === "active" && Number(g.target_value) <= COMPETITION_TARGET_KG + 0.5;
-const isRoutineGoal = (g: Dataset["goals"][number]) => g.metric === "weight" && g.status === "active" && Number(g.target_value) === PLAN_TARGET_WEIGHT_KG;
+type GoalRow = Dataset["goals"][number];
+const isPlanBGoal = (g: GoalRow) => g.status === "active" && g.title.startsWith("Plano B");
+const isPlanBWeightGoal = (g: GoalRow) => isPlanBGoal(g) && g.metric === "weight";
+const isCompetitionGoal = (g: GoalRow) => g.metric === "weight" && g.status === "active" && !isPlanBGoal(g) && Number(g.target_value) <= COMPETITION_TARGET_KG + 0.5;
+const isRoutineGoal = (g: GoalRow) => g.metric === "weight" && g.status === "active" && !isPlanBGoal(g) && Number(g.target_value) === PLAN_TARGET_WEIGHT_KG;
 
 export default function NutritionPage() {
   const { data: ds } = useDataset();
@@ -29,7 +32,8 @@ export default function NutritionPage() {
   const [modeOverride, setModeOverride] = useState<PlanMode | null>(null);
   const current = ds ? weightGoalStatus(ds.measurements, PLAN_TARGET_WEIGHT_KG).current : null;
   const competition = ds ? ds.goals.some(isCompetitionGoal) : false;
-  const recommended = recommendedMode(current, competition);
+  const planB = ds ? ds.goals.some(isPlanBWeightGoal) : false;
+  const recommended: PlanMode = planB && !competition ? (current !== null && current > PLAN_B.weightTargetKg + 0.2 ? "secagem" : "manutencao") : recommendedMode(current, competition);
   const mode = modeOverride ?? recommended;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -44,7 +48,7 @@ export default function NutritionPage() {
 
   return (
     <div>
-      <PageHeader title="Alimentação" subtitle={`Peso de rotina ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg · ${mode === "secagem" ? "secagem" : "manutenção"} · média ~${r50(weeklyAverageKcal(mode))} kcal/dia`} />
+      <PageHeader title="Alimentação" subtitle={`${planB ? `Plano B · ${PLAN_B.weightTargetKg} kg e ${PLAN_B.bodyFatTargetPct}% até março` : `Peso de rotina ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg`} · ${mode === "secagem" ? "secagem" : "manutenção"} · ~${r50(weeklyAverageKcal(mode))} kcal/dia`} />
 
       <WeightGoalCard />
 
@@ -60,7 +64,7 @@ export default function NutritionPage() {
         />
         <p className="mt-2 text-[11px] leading-4 text-subtle">
           {mode === "secagem"
-            ? `Sem carboidrato à noite, ~${r50(weeklyAverageKcal("secagem"))} kcal/dia. ${competition ? "Modo competição ativo." : `Até a média ficar entre ${ROUTINE_RANGE_KG[0]} e ${ROUTINE_RANGE_KG[1]} kg.`}`
+            ? `Sem carboidrato à noite, ~${r50(weeklyAverageKcal("secagem"))} kcal/dia. ${competition ? "Modo competição ativo." : planB ? `Plano B: até a média chegar a ${PLAN_B.weightTargetKg} kg.` : `Até a média ficar entre ${ROUTINE_RANGE_KG[0]} e ${ROUTINE_RANGE_KG[1]} kg.`}`
             : `Carboidrato volta à noite, ~${r50(weeklyAverageKcal("manutencao"))} kcal/dia. Manter ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg e subir cargas.`}
         </p>
       </Card>
@@ -245,8 +249,61 @@ function WeightGoalCard() {
   if (!ds) return null;
   const compGoal = ds.goals.filter(isCompetitionGoal).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const routineGoal = ds.goals.filter(isRoutineGoal).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  const goal = compGoal ?? routineGoal;
-  const target = compGoal ? Number(compGoal.target_value) : PLAN_TARGET_WEIGHT_KG;
+  const planBGoal = ds.goals.filter(isPlanBWeightGoal).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const goal = compGoal ?? planBGoal ?? routineGoal;
+  const bfLatest = ds.measurements
+    .filter((x) => x.metric === "body_fat" && !x.is_estimate)
+    .sort((a, b) => b.measured_on.localeCompare(a.measured_on) || b.created_at.localeCompare(a.created_at))[0];
+
+  const activatePlanB = async () => {
+    const ok = await confirm({
+      title: "Ativar Plano B?",
+      message: `Registra a medição de ${formatDate(PLAN_B.baselineDate, { withYear: true })}: ${fmtNum(PLAN_B.baselineWeightKg)} kg e ${fmtNum(PLAN_B.baselineBodyFatPct)}% de gordura (${PLAN_B.baselineMethod}). Cria as metas ${PLAN_B.weightTargetKg} kg até ${formatDate(PLAN_B.weightDueDate, { withYear: true })} e ${PLAN_B.bodyFatTargetPct}% de gordura até ${formatDate(PLAN_B.bodyFatDueDate, { withYear: true })}, atualiza seu perfil e pausa metas de peso anteriores.`,
+      confirmLabel: "Ativar",
+    });
+    if (!ok) return;
+    try {
+      const has = (metric: string, value: number) =>
+        ds.measurements.some((x) => x.metric === metric && x.measured_on === PLAN_B.baselineDate && Math.abs(Number(x.value) - value) < 0.05 && !x.is_estimate);
+      const rows = [];
+      if (!has("weight", PLAN_B.baselineWeightKg))
+        rows.push({ measured_on: PLAN_B.baselineDate, metric: "weight" as const, value: PLAN_B.baselineWeightKg, unit: "kg", method: PLAN_B.baselineMethod, is_estimate: false, notes: "Medição base do Plano B.", custom_name: null });
+      if (!has("body_fat", PLAN_B.baselineBodyFatPct))
+        rows.push({ measured_on: PLAN_B.baselineDate, metric: "body_fat" as const, value: PLAN_B.baselineBodyFatPct, unit: "%", method: PLAN_B.baselineMethod, is_estimate: false, notes: "Medição base do Plano B (média, manhã em jejum).", custom_name: null });
+      if (rows.length) await m.insert("body_measurements", rows);
+      for (const old of ds.goals.filter((x) => x.status === "active" && x.metric === "weight" && !isPlanBGoal(x) && !isCompetitionGoal(x))) {
+        await m.update("goals", old.id, { status: "paused" });
+      }
+      const base = { category: "primary" as const, horizon: "custom" as const, unit: null, direction: "decrease" as const, current_value: null, start_date: PLAN_B.baselineDate, status: "active" as const, completed_at: null };
+      await m.insert("goals", [
+        {
+          ...base,
+          title: `Plano B · chegar a ${PLAN_B.weightTargetKg} kg`,
+          description: "Secagem (sem carboidrato à noite) até ~62 kg, ~0,45 kg/semana, mantendo força. Depois manutenção até março. Pluma IBJJF sem corte de peso.",
+          metric: "weight",
+          unit: "kg",
+          start_value: PLAN_B.baselineWeightKg,
+          target_value: PLAN_B.weightTargetKg,
+          due_date: PLAN_B.weightDueDate,
+        },
+        {
+          ...base,
+          title: `Plano B · ~${PLAN_B.bodyFatTargetPct}% de gordura`,
+          description: "Medida na Omron, manhã em jejum, média de 3 dias, a cada 2 semanas.",
+          metric: "body_fat",
+          unit: "%",
+          start_value: PLAN_B.baselineBodyFatPct,
+          target_value: PLAN_B.bodyFatTargetPct,
+          due_date: PLAN_B.bodyFatDueDate,
+        },
+      ]);
+      await update.mutateAsync({ target_weight_kg: PLAN_B.weightTargetKg, target_body_fat_pct: PLAN_B.bodyFatTargetPct });
+      toast("Plano B ativado");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Erro", "error");
+    }
+  };
+  const target = compGoal ? Number(compGoal.target_value) : planBGoal ? Number(planBGoal.target_value) : PLAN_TARGET_WEIGHT_KG;
   const g = weightGoalStatus(ds.measurements, target);
   const inRange = g.current !== null && g.current >= ROUTINE_RANGE_KG[0] - 0.2 && g.current <= ROUTINE_RANGE_KG[1] + 0.2;
   const startW = goal?.start_value ?? g.current ?? 65;
@@ -335,7 +392,11 @@ function WeightGoalCard() {
   return (
     <Card className="mb-3 border-accent/30">
       <CardTitle icon={<Target className="h-4 w-4" />} action={<Badge tone={tone}>{label}</Badge>}>
-        {compGoal ? `Competição · ${COMPETITION_TARGET_KG} kg até ${formatDate(compGoal.due_date)}` : `Peso de rotina ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg`}
+        {compGoal
+          ? `Competição · ${COMPETITION_TARGET_KG} kg até ${formatDate(compGoal.due_date)}`
+          : planBGoal
+            ? `Plano B · ${PLAN_B.weightTargetKg} kg até ${formatDate(planBGoal.due_date)}`
+            : `Peso de rotina ${ROUTINE_RANGE_KG[0]}–${ROUTINE_RANGE_KG[1]} kg`}
       </CardTitle>
       <div className="flex items-end justify-between">
         <div>
@@ -382,7 +443,28 @@ function WeightGoalCard() {
               : g.message}
       </p>
 
+      {planBGoal && (
+        <div className="mt-3 rounded-xl bg-surface-2 p-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted">Gordura (meta {PLAN_B.bodyFatTargetPct}% até {formatDate(PLAN_B.bodyFatDueDate)})</span>
+            <span className="tabular font-semibold">{bfLatest ? `${fmtNum(Number(bfLatest.value))}%` : "—"}</span>
+          </div>
+          <ProgressBar
+            className="mt-1.5"
+            value={bfLatest ? ((PLAN_B.baselineBodyFatPct - Number(bfLatest.value)) / (PLAN_B.baselineBodyFatPct - PLAN_B.bodyFatTargetPct)) * 100 : 0}
+          />
+          <p className="mt-1 text-[10px] text-subtle">
+            {bfLatest ? `Última medição: ${formatDate(bfLatest.measured_on, { withYear: true })}${bfLatest.method ? ` · ${bfLatest.method}` : ""}. Meça a cada 2 semanas.` : "Sem medição de gordura registrada."}
+          </p>
+        </div>
+      )}
+
       <div className="mt-3 space-y-2">
+        {!planBGoal && !compGoal && (
+          <Button size="sm" onClick={activatePlanB} loading={m.pending || update.isPending}>
+            Ativar Plano B (~{PLAN_B.weightTargetKg} kg e ~{PLAN_B.bodyFatTargetPct}% até março)
+          </Button>
+        )}
         {!goal && g.current !== null && g.current > ROUTINE_RANGE_KG[1] + 0.2 && (
           <Button size="sm" onClick={startRoutineCut} loading={m.pending}>
             Começar secagem até {fmtNum(PLAN_TARGET_WEIGHT_KG)} kg (~{PLAN_RATE_KG_WEEK} kg/semana)

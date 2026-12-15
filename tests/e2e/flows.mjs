@@ -157,9 +157,16 @@ await step("alimentação mostra somente o cardápio", async () => {
   await page.getByText("Sem 6").waitFor();
   await page.getByText("no plano").first().waitFor();
   await page.getByRole("tab", { name: /Manutenção/ }).click();
-  await page.getByText("Jantar", { exact: true }).waitFor();
+  await page.getByText("Jantar", { exact: true }).first().waitFor();
   await page.getByRole("tab", { name: /Secagem/ }).click();
   await page.getByText("Jantar (sem carboidrato)").waitFor();
+  // Plano B: registra a medição base (65,5 kg / 21,3%) e cria as metas
+  await page.getByRole("button", { name: /Ativar Plano B/ }).click();
+  await page.getByRole("button", { name: "Ativar", exact: true }).click();
+  await toast("Plano B ativado");
+  await page.getByText(/Plano B · 62 kg até/).waitFor();
+  await page.getByText("21,3%").first().waitFor();
+  await page.getByText("Secagem (recomendado)").waitFor();
   for (const t of ["Diário", "Resumo", "Alimentos"]) {
     if (await page.getByRole("link", { name: t, exact: true }).count()) throw new Error(`aba ${t} ainda visível`);
   }
@@ -292,7 +299,8 @@ await step("configurações: trocar para lb reflete no dashboard", async () => {
   await page.getByRole("tab", { name: "lb" }).click();
   await toast("Unidades atualizadas");
   await go("/");
-  await page.getByText("146,4").first().waitFor();
+  // 66,4 kg (registrado no teste) ou 65,5 kg (medição base do Plano B, se for do mesmo dia) em lb
+  await page.getByText(/146,4|144,4/).first().waitFor();
   await go("/settings");
   await page.getByRole("tab", { name: "kg" }).click();
   await toast("Unidades atualizadas");

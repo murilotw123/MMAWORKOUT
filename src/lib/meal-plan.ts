@@ -303,6 +303,23 @@ export function weeklyAverageKcal(mode: PlanMode = "secagem"): number {
   return mids.reduce((a, b) => a + b, 0) / mids.length;
 }
 
+/**
+ * Plano B (escolhido em 15/12/2026): sair de 65,5 kg / 21,3% (Omron, manhã em jejum)
+ * para ~62 kg com ~15% de gordura. Secagem até 62 kg em ~8 semanas (~0,45 kg/semana),
+ * depois manutenção até março. Pluma IBJJF sem corte de peso na competição.
+ */
+export const PLAN_B = {
+  title: "Plano B · ~62 kg com ~15% de gordura",
+  baselineDate: "2026-12-15",
+  baselineWeightKg: 65.5,
+  baselineBodyFatPct: 21.3,
+  baselineMethod: "Bioimpedância Omron (manhã, jejum, após urinar)",
+  weightTargetKg: 62,
+  weightDueDate: "2027-02-09",
+  bodyFatTargetPct: 15,
+  bodyFatDueDate: "2027-03-15",
+} as const;
+
 /** Faixa de peso de rotina e alvo de competição (peso corporal ao acordar). */
 export const ROUTINE_RANGE_KG: [number, number] = [63, 64];
 export const COMPETITION_TARGET_KG = 62;
@@ -327,7 +344,8 @@ export const PLAN_RATE_KG_WEEK = 0.5;
 export const PLAN_TARGET_WEIGHT_KG = 63.5;
 
 export const PLAN_GUIDELINES = [
-  "Peso de rotina: 63–64 kg ao acordar (média de 7 dias). Só desce para ~62 kg na preparação de cada competição (Pluma IBJJF = 64,00 kg COM kimono).",
+  "Plano B (até março): de 65,5 kg / 21,3% para ~62 kg com ~15% de gordura. Secagem até 62 kg (~9 fev), depois manutenção. Já fica no peso do Pluma (64,00 kg COM kimono) sem corte na competição.",
+  "Gordura: meça na Omron a cada 2 semanas (manhã, jejum, após urinar; média de 3 dias). Esperado: ~21 → 20 → 19 → 18 → … ~15–16% em fevereiro.",
   "Secagem (acima de 64 kg ou preparando competição): jantar, ceia e pós-treino da noite SEM carboidrato; ~1.750 kcal; ~0,5 kg/semana.",
   "Manutenção (dentro de 63–64 kg): carboidrato volta à noite e as calorias sobem. Foco em subir cargas e ganhar músculo sem ganhar gordura.",
   "Saiu da faixa por 2 semanas (média acima de 64,2 kg)? O app volta para a secagem até entrar de novo.",

@@ -52,7 +52,13 @@ describe("composição corporal", () => {
     const p = bodyFatProgress([measurement("body_fat", D0, 20, true)], profile);
     expect(p.currentIsEstimate).toBe(true);
     expect(p.pct).toBe(0);
-    const p2 = bodyFatProgress([measurement("body_fat", D0, 20, true), measurement("body_fat", addDays(D0, 60), 17.5)], profile);
+    // Com medições reais, o ponto de partida é a primeira medição real (a estimativa é ignorada).
+    const p2 = bodyFatProgress(
+      [measurement("body_fat", D0, 20, true), measurement("body_fat", addDays(D0, 30), 21.3), measurement("body_fat", addDays(D0, 60), 18.15)],
+      profile,
+    );
+    expect(p2.start).toBe(21.3);
+    expect(p2.startIsEstimate).toBe(false);
     expect(p2.pct).toBeCloseTo(50);
   });
 

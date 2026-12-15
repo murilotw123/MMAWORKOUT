@@ -68,6 +68,7 @@ await step("cadastro cria perfil inicial e abre dashboard", async () => {
   await page.waitForURL(BASE + "/");
   await page.getByRole("heading", { name: /Olá, Atleta/ }).waitFor({ timeout: 15000 });
   await page.getByText("Revise e confirme").waitFor();
+  await page.getByRole("button", { name: "Registrar e ativar" }).waitFor();
   await page.getByText("Estimativa").first().waitFor();
   await shot("01-dashboard-inicial");
 });
@@ -301,6 +302,7 @@ await step("configurações: trocar para lb reflete no dashboard", async () => {
   await go("/");
   // 66,4 kg (registrado no teste) ou 65,5 kg (medição base do Plano B, se for do mesmo dia) em lb
   await page.getByText(/146,4|144,4/).first().waitFor();
+  if (await page.getByText(/ativar o Plano B/i).count()) throw new Error("banner do Plano B ainda visível após ativação");
   await go("/settings");
   await page.getByRole("tab", { name: "kg" }).click();
   await toast("Unidades atualizadas");

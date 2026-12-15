@@ -16,10 +16,11 @@ import { waterByDay } from "@/lib/analytics/nutrition";
 import { assessRecovery } from "@/lib/analytics/recovery";
 import { mean, nonNull } from "@/lib/analytics/stats";
 import { exerciseHistory, loadEntries, loadSummary, weeklyFrequency } from "@/lib/analytics/training";
-import { useDataset, useMutate, useUnits } from "@/lib/data/hooks";
+import { useDataset, useMutate, useUnits, useUpdateProfile } from "@/lib/data/hooks";
+import { activatePlanBData, planBActive, planBBaselineRegistered, planBConfirmMessage } from "@/lib/plan-b";
 import { addDays, dateRange, diffDays, formatDate, startOfWeek, today, weekday } from "@/lib/dates";
 import { EVENT_KIND_LABELS } from "@/lib/labels";
-import { dayPlanFor, dayRange } from "@/lib/meal-plan";
+import { PLAN_B, dayPlanFor, dayRange } from "@/lib/meal-plan";
 import { usePeriod } from "@/lib/period";
 import { useSignedUrls } from "@/lib/photos";
 import { cmTo, fmtNum, kgTo } from "@/lib/units";
@@ -31,7 +32,9 @@ export default function DashboardPage() {
   const [weightOpen, setWeightOpen] = useState(false);
   const [exerciseId, setExerciseId] = useState<string>("");
   const m = useMutate();
-  const { toast } = useUi();
+  const { toast, confirm } = useUi();
+  const updateProfile = useUpdateProfile();
+  const [planBBusy, setPlanBBusy] = useState(false);
   const t = today();
 
   const a = useMemo(() => {
@@ -120,6 +123,19 @@ export default function DashboardPage() {
   const sleepToday = ds.recovery.find((r) => r.logged_on === t) ?? ds.recovery.find((r) => r.logged_on === addDays(t, -1));
   const checkinToday = ds.checkins.find((c) => c.checkin_on === t);
 
+  const activatePlanB = async () => {
+    if (!(await confirm({ title: "Registrar e ativar o Plano B?", message: planBConfirmMessage(ds), confirmLabel: "Registrar" }))) return;
+    setPlanBBusy(true);
+    try {
+      await activatePlanBData(ds, m, updateProfile.mutateAsync);
+      toast("Medição registrada e Plano B ativado");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Erro", "error");
+    } finally {
+      setPlanBBusy(false);
+    }
+  };
+
   const addWater = async (ml: number) => {
     try {
       await m.insert("water_logs", { logged_on: t, amount_ml: ml, logged_at: new Date().toISOString(), notes: null });
@@ -139,6 +155,21 @@ export default function DashboardPage() {
         subtitle={p ? `Dia ${Math.max(dayN, 1)} de ~${planDays} · Cardápio de 8 semanas` : undefined}
         action={<RecoveryBadge status={a.recovery.status} />}
       />
+
+      {!planBActive(ds) ? (
+        <Card className="border-accent/40 bg-accent-soft/30">
+          <p className="text-sm font-semibold">{planBBaselineRegistered(ds) ? "Ativar o Plano B" : "Registrar sua medição e ativar o Plano B"}</p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            {planBBaselineRegistered(ds)
+              ? "Medição real já registrada. "
+              : `${fmtNum(PLAN_B.baselineWeightKg)} kg · ${fmtNum(PLAN_B.baselineBodyFatPct)}% de gordura (${PLAN_B.baselineMethod}, ${formatDate(PLAN_B.baselineDate, { withYear: true })}). `}
+            Meta: ~{PLAN_B.weightTargetKg} kg até {formatDate(PLAN_B.weightDueDate, { withYear: true })} e ~{PLAN_B.bodyFatTargetPct}% de gordura até março.
+          </p>
+          <Button size="sm" className="mt-3" loading={planBBusy} onClick={activatePlanB}>
+            {planBBaselineRegistered(ds) ? "Ativar Plano B" : "Registrar e ativar"}
+          </Button>
+        </Card>
+      ) : null}
 
       {p && !p.onboarding_reviewed && (
         <InfoNote tone="yellow">

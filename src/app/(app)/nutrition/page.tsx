@@ -7,6 +7,7 @@ import { useUi } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardTitle, InfoNote, ProgressBar, SectionTitle, cn } from "@/components/ui/primitives";
 import { deadlinePlan, weightGoalStatus } from "@/lib/analytics/weight-goal";
 import { useDataset, useMutate, useUpdateProfile } from "@/lib/data/hooks";
+import { activatePlanBData, isPlanBGoal, planBConfirmMessage } from "@/lib/plan-b";
 import { addDays, formatDate, today } from "@/lib/dates";
 import { COMPETITION_TARGET_KG, PLAN_B, PLAN_FIGHT_WEEK, PLAN_GUIDELINES, PLAN_SOURCES, PLAN_RATE_KG_WEEK, PLAN_TARGET_WEIGHT_KG, ROUTINE_RANGE_KG, SLOTS, dayPlanFor, dayRange, mealsOfDay, recommendedMode, sumItems, weeklyAverageKcal, type DayMeal, type PlanMode } from "@/lib/meal-plan";
 import type { Dataset } from "@/lib/analytics/dataset";
@@ -20,7 +21,6 @@ const ORDER = [1, 2, 3, 4, 5, 6, 0];
 const SHORT: Record<number, string> = { 0: "Dom", 1: "Seg", 2: "Ter", 3: "Qua", 4: "Qui", 5: "Sex", 6: "Sáb" };
 
 type GoalRow = Dataset["goals"][number];
-const isPlanBGoal = (g: GoalRow) => g.status === "active" && g.title.startsWith("Plano B");
 const isPlanBWeightGoal = (g: GoalRow) => isPlanBGoal(g) && g.metric === "weight";
 const isCompetitionGoal = (g: GoalRow) => g.metric === "weight" && g.status === "active" && !isPlanBGoal(g) && Number(g.target_value) <= COMPETITION_TARGET_KG + 0.5;
 const isRoutineGoal = (g: GoalRow) => g.metric === "weight" && g.status === "active" && !isPlanBGoal(g) && Number(g.target_value) === PLAN_TARGET_WEIGHT_KG;
@@ -256,48 +256,10 @@ function WeightGoalCard() {
     .sort((a, b) => b.measured_on.localeCompare(a.measured_on) || b.created_at.localeCompare(a.created_at))[0];
 
   const activatePlanB = async () => {
-    const ok = await confirm({
-      title: "Ativar Plano B?",
-      message: `Registra a medição de ${formatDate(PLAN_B.baselineDate, { withYear: true })}: ${fmtNum(PLAN_B.baselineWeightKg)} kg e ${fmtNum(PLAN_B.baselineBodyFatPct)}% de gordura (${PLAN_B.baselineMethod}). Cria as metas ${PLAN_B.weightTargetKg} kg até ${formatDate(PLAN_B.weightDueDate, { withYear: true })} e ${PLAN_B.bodyFatTargetPct}% de gordura até ${formatDate(PLAN_B.bodyFatDueDate, { withYear: true })}, atualiza seu perfil e pausa metas de peso anteriores.`,
-      confirmLabel: "Ativar",
-    });
+    const ok = await confirm({ title: "Ativar Plano B?", message: planBConfirmMessage(ds), confirmLabel: "Ativar" });
     if (!ok) return;
     try {
-      const has = (metric: string, value: number) =>
-        ds.measurements.some((x) => x.metric === metric && x.measured_on === PLAN_B.baselineDate && Math.abs(Number(x.value) - value) < 0.05 && !x.is_estimate);
-      const rows = [];
-      if (!has("weight", PLAN_B.baselineWeightKg))
-        rows.push({ measured_on: PLAN_B.baselineDate, metric: "weight" as const, value: PLAN_B.baselineWeightKg, unit: "kg", method: PLAN_B.baselineMethod, is_estimate: false, notes: "Medição base do Plano B.", custom_name: null });
-      if (!has("body_fat", PLAN_B.baselineBodyFatPct))
-        rows.push({ measured_on: PLAN_B.baselineDate, metric: "body_fat" as const, value: PLAN_B.baselineBodyFatPct, unit: "%", method: PLAN_B.baselineMethod, is_estimate: false, notes: "Medição base do Plano B (média, manhã em jejum).", custom_name: null });
-      if (rows.length) await m.insert("body_measurements", rows);
-      for (const old of ds.goals.filter((x) => x.status === "active" && x.metric === "weight" && !isPlanBGoal(x) && !isCompetitionGoal(x))) {
-        await m.update("goals", old.id, { status: "paused" });
-      }
-      const base = { category: "primary" as const, horizon: "custom" as const, unit: null, direction: "decrease" as const, current_value: null, start_date: PLAN_B.baselineDate, status: "active" as const, completed_at: null };
-      await m.insert("goals", [
-        {
-          ...base,
-          title: `Plano B · chegar a ${PLAN_B.weightTargetKg} kg`,
-          description: "Secagem (sem carboidrato à noite) até ~62 kg, ~0,45 kg/semana, mantendo força. Depois manutenção até março. Pluma IBJJF sem corte de peso.",
-          metric: "weight",
-          unit: "kg",
-          start_value: PLAN_B.baselineWeightKg,
-          target_value: PLAN_B.weightTargetKg,
-          due_date: PLAN_B.weightDueDate,
-        },
-        {
-          ...base,
-          title: `Plano B · ~${PLAN_B.bodyFatTargetPct}% de gordura`,
-          description: "Medida na Omron, manhã em jejum, média de 3 dias, a cada 2 semanas.",
-          metric: "body_fat",
-          unit: "%",
-          start_value: PLAN_B.baselineBodyFatPct,
-          target_value: PLAN_B.bodyFatTargetPct,
-          due_date: PLAN_B.bodyFatDueDate,
-        },
-      ]);
-      await update.mutateAsync({ target_weight_kg: PLAN_B.weightTargetKg, target_body_fat_pct: PLAN_B.bodyFatTargetPct });
+      await activatePlanBData(ds, m, update.mutateAsync);
       toast("Plano B ativado");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Erro", "error");

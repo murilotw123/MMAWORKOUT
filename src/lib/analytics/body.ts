@@ -92,7 +92,8 @@ export type BodyFatProgress = {
 export function bodyFatProgress(ms: BodyMeasurement[], profile: Profile | null): BodyFatProgress {
   const target = profile?.target_body_fat_pct ?? null;
   const all = ms.filter((m) => m.metric === "body_fat").sort((a, b) => a.measured_on.localeCompare(b.measured_on));
-  const first = all[0];
+  // Ponto de partida: primeira medição real; estimativas só se não houver nenhuma medição.
+  const first = all.find((m) => !m.is_estimate) ?? all[0];
   const current = latestMetric(ms, "body_fat");
   const start = first ? Number(first.value) : profile?.estimated_body_fat_pct ?? null;
   const startIsEstimate = first ? first.is_estimate : true;

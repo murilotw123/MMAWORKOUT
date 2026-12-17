@@ -1,7 +1,7 @@
 /**
 * Cardápio por dia da semana rumo a ~62 kg (média ~1.850 kcal) — lutador rumo à categoria Pluma IBJJF (64 kg com kimono)
- * Recomposição corporal para lutador (~65 kg, jiu-jitsu/Muay Thai 5+x
- * por semana + musculação 4x). Medidas caseiras, sem gramatura.
+ * Lutador (~65 kg): jiu-jitsu 2x por dia de Seg a Qui (7h e 18–19h) + musculação
+ * Sex/Sáb/Dom. Gramas nos dias úteis; medidas caseiras no fim de semana.
  *
  * Referências usadas no planejamento:
  * - ISSN Position Stand: protein and exercise (2017) — 1,4–2,0 g/kg/dia para a maioria; doses a cada 3–4 h.
@@ -87,7 +87,7 @@ export const SLOTS = {
     ],
   },
   almoco: { title: "Almoço", options: ALMOCO(5, 2, "almoco") },
-  almocoPos: { title: "Almoço (pós-musculação)", options: ALMOCO(6, 2.5, "almocopos") },
+  almocoPos: { title: "Almoço reforçado (dia de 2 treinos)", options: ALMOCO(6, 2.5, "almocopos") },
   lanche: { title: "Lanche da tarde", options: LANCHE },
   pos: {
     title: "Pós-treino",
@@ -126,7 +126,7 @@ export const SLOTS = {
     options: ALMOCO(6, 2.5, "almocom").map((o) => ({ ...o, items: [...o.items, it("fruta", 1)] })),
   },
   almocoPosMant: {
-    title: "Almoço (pós-musculação)",
+    title: "Almoço reforçado (dia de 2 treinos)",
     options: ALMOCO(7, 3, "almocoposm").map((o) => ({ ...o, items: [...o.items, it("fruta", 1)] })),
   },
   ceiaMant: {
@@ -176,51 +176,51 @@ export type DayPlan = {
   meals: DayMeal[];
 };
 
-const DIA_LUTA_MANHA = (id: string, weekday: number, label: string): DayPlan => ({
+const DIA_JJ_DUPLO = (id: string, weekday: number, label: string): DayPlan => ({
   id,
   weekday,
   label,
-  trainings: ["Jiu-jitsu de manhã", "Jiu-jitsu à noite (às vezes)"],
-  intensity: "média",
-  nightOptional: true,
+  trainings: ["Jiu-jitsu às 7h", "Jiu-jitsu às 18–19h"],
+  intensity: "alta",
+  note: "Dois treinos no dia: o carboidrato fica no café pós-treino, no almoço e no lanche (pré-treino da noite). Depois do treino da noite, só proteína e verdura. Se faltar o treino da noite, troque o pós-treino pela ceia. Se a perda passar de ~0,7 kg/semana ou faltar gás à noite, acrescente 1 iogurte + 1 fruta no meio da manhã.",
   meals: [
     { slot: "cafePos", when: "Logo depois do jiu-jitsu das 7h (treino em jejum; esse café é o seu pós-treino)" },
-    { slot: "almoco", when: "Almoço normal" },
-    { slot: "lanche", when: "Meio da tarde", whenNight: "1–2 h antes do treino da noite (pré-treino)" },
-    { slot: "posNoite", when: "Logo depois do treino da noite", nightOnly: true },
-    { slot: "jantar", when: "Jantar", whenNight: "Depois do pós-treino, quando chegar em casa" },
-    { slot: "ceia", when: "Antes de dormir, se tiver fome", noNight: true },
+    { slot: "almocoPos", when: "Almoço (um pouco mais de arroz e feijão: repõe o treino da manhã e abastece o da noite)" },
+    { slot: "lanche", when: "1–2 h antes do jiu-jitsu da noite (pré-treino)" },
+    { slot: "posNoite", when: "Logo depois do treino da noite" },
+    { slot: "jantar", when: "Depois do pós-treino, quando chegar em casa" },
   ],
 });
 
-const DIA_DUPLO = (id: string, weekday: number, label: string, treino: string): DayPlan => ({
+const DIA_ACADEMIA_FDS = (id: string, weekday: number, label: string, treino: string, note: string): DayPlan => ({
   id,
+  weekend: true,
   weekday,
   label,
-  trainings: ["Muay Thai + Jiu-jitsu de manhã", `Musculação ao meio-dia (${treino})`],
-  intensity: "alta",
-  note: "Dia mais pesado da semana: o almoço vem com mais carboidrato para recuperar.",
+  trainings: [`Musculação (${treino})`, "Cardio leve (opcional)"],
+  intensity: "média",
+  note,
   meals: [
-    { slot: "cafePos", when: "Logo depois da luta das 7h (treino em jejum) — também abastece a musculação do meio-dia" },
-    { slot: "almocoPos", when: "Depois da musculação (é o seu pós-treino)" },
-    { slot: "lanche", when: "Meio da tarde" },
+    { slot: "cafe", when: "Café da manhã" },
+    { slot: "almoco", when: "Almoço" },
+    { slot: "lanche", when: "1–2 h antes da musculação" },
+    { slot: "pos", when: "Logo depois da musculação (treine de manhã ou à tarde)" },
     { slot: "jantar", when: "Jantar" },
-    { slot: "ceia", when: "Antes de dormir, se tiver fome" },
   ],
 });
 
 export const WEEK_PLAN: DayPlan[] = [
-  DIA_LUTA_MANHA("seg", 1, "Segunda"),
-  DIA_DUPLO("ter", 2, "Terça", "A · Agachamento"),
-  DIA_LUTA_MANHA("qua", 3, "Quarta"),
-  DIA_DUPLO("qui", 4, "Quinta", "B · Supino"),
+  DIA_JJ_DUPLO("seg", 1, "Segunda"),
+  DIA_JJ_DUPLO("ter", 2, "Terça"),
+  DIA_JJ_DUPLO("qua", 3, "Quarta"),
+  DIA_JJ_DUPLO("qui", 4, "Quinta"),
   {
     id: "sex",
     weekday: 5,
     label: "Sexta",
-    trainings: ["Musculação à noite (C · Terra)", "Cardio leve (opcional)"],
+    trainings: ["Musculação à noite (A · Terra e puxada)", "Cardio leve (opcional)"],
     intensity: "média",
-    note: "Cardio leve: 30–40 min de caminhada rápida ou bike, de manhã ou antes da musculação. Não precisa comer a mais.",
+    note: "Sem jiu-jitsu: dia da força. Cardio leve de 30–40 min (caminhada rápida ou bike) é opcional e não precisa comer a mais.",
     meals: [
       { slot: "cafe", when: "Café da manhã" },
       { slot: "almoco", when: "Almoço" },
@@ -229,38 +229,8 @@ export const WEEK_PLAN: DayPlan[] = [
       { slot: "jantar", when: "Jantar, quando chegar em casa" },
     ],
   },
-  {
-    id: "sab",
-    weekend: true,
-    weekday: 6,
-    label: "Sábado",
-    trainings: ["Musculação (D · Desenvolvimento)", "Cardio leve (opcional)"],
-    intensity: "média",
-    note: "Encaixe o lanche 1–2 h antes da musculação e o pós-treino logo depois, no horário que treinar. Cardio leve de 30–40 min.",
-    meals: [
-      { slot: "cafe", when: "Café da manhã" },
-      { slot: "almoco", when: "Almoço" },
-      { slot: "lanche", when: "1–2 h antes da musculação" },
-      { slot: "pos", when: "Logo depois da musculação" },
-      { slot: "jantar", when: "Jantar" },
-    ],
-  },
-  {
-    id: "dom",
-    weekend: true,
-    weekday: 0,
-    label: "Domingo",
-    trainings: ["Cardio leve (30–40 min)"],
-    intensity: "leve",
-    note: "Dia de recuperação: 4–5 refeições, sem pré nem pós-treino. Boa hora para a refeição livre da semana (no lugar do almoço ou jantar).",
-    meals: [
-      { slot: "cafe", when: "Café da manhã" },
-      { slot: "almoco", when: "Almoço" },
-      { slot: "lanche", when: "Meio da tarde" },
-      { slot: "jantar", when: "Jantar" },
-      { slot: "ceia", when: "Antes de dormir, se tiver fome" },
-    ],
-  },
+  DIA_ACADEMIA_FDS("sab", 6, "Sábado", "B · Agachamento e empurrar", "Treine de manhã ou à tarde para o pós-treino não cair à noite. Cardio leve de 30–40 min opcional."),
+  DIA_ACADEMIA_FDS("dom", 0, "Domingo", "C · Costas, ombros e braços", "Treino mais leve para as pernas. Boa hora para a refeição livre da semana (no lugar do almoço ou do jantar)."),
 ];
 
 export function dayPlanFor(weekday: number): DayPlan {

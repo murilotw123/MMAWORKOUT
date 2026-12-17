@@ -40,7 +40,7 @@ export default function StrengthPage() {
   if (isLoading) return <PageLoading />;
   if (error || !ds || !a) return <ErrorState error={error} onRetry={refetch} />;
 
-  const templates = [...ds.templates].sort((x, y) => (x.weekday ?? 9) - (y.weekday ?? 9) || x.position - y.position);
+  const templates = [...ds.templates].sort((x, y) => (x.weekday === null ? 9 : (x.weekday + 6) % 7) - (y.weekday === null ? 9 : (y.weekday + 6) % 7) || x.position - y.position);
   const todays = templates.filter((tp) => tp.active && tp.weekday === weekday(t));
   const sessions = [...ds.sessions].sort((x, y) => y.performed_on.localeCompare(x.performed_on) || y.created_at.localeCompare(x.created_at));
   const tplCount = (id: string) => ds.templateExercises.filter((te) => te.template_id === id).length;

@@ -20,26 +20,28 @@ describe("cardápio por dia da semana", () => {
     for (const slot of Object.values(SLOTS)) for (const o of slot.options) for (const i of o.items) if (i.name === "Pão francês") expect(i.qty).toBeLessThanOrEqual(1);
   });
 
-  it("terça e quinta (luta + musculação) têm mais comida que domingo", () => {
+  it("Seg–Qui (jiu-jitsu 7h e 18–19h): almoço reforçado, pré-treino à tarde e pós-treino da noite sem carboidrato", () => {
+    for (const id of ["seg", "ter", "qua", "qui"]) {
+      const d = day(id);
+      expect(d.nightOptional).toBeFalsy();
+      const slots = mealsOfDay(d, false).map((m) => m.slot);
+      expect(slots).toEqual(["cafePos", "almocoPos", "lanche", "posNoite", "jantar"]);
+    }
     const mid = (id: string) => {
       const r = dayRange(day(id));
       return (r.kcal[0] + r.kcal[1]) / 2;
     };
-    expect(mid("ter")).toBeGreaterThan(mid("seg"));
-    expect(mid("qui")).toBeGreaterThan(mid("dom"));
+    expect(mid("seg")).toBeGreaterThan(mid("sex"));
   });
 
-  it("treino à noite: entra pós-treino, sai a ceia, total parecido", () => {
-    const seg = day("seg");
-    const normal = mealsOfDay(seg, false).map((m) => m.slot);
-    const noite = mealsOfDay(seg, true).map((m) => m.slot);
-    expect(normal).toContain("ceia");
-    expect(normal).not.toContain("posNoite");
-    expect(noite).toContain("posNoite");
-    expect(noite).not.toContain("ceia");
-    const a = dayRange(seg, false);
-    const b = dayRange(seg, true);
-    expect(Math.abs(b.kcal[0] - a.kcal[0])).toBeLessThan(120);
+  it("musculação Sex/Sáb/Dom com pré e pós-treino", () => {
+    for (const id of ["sex", "sab", "dom"]) {
+      const d = day(id);
+      expect(d.trainings[0]).toMatch(/^Musculação/);
+      const slots = mealsOfDay(d, false).map((m) => m.slot);
+      expect(slots).toContain("lanche");
+      expect(slots.some((s) => s === "pos" || s === "posNoite")).toBe(true);
+    }
   });
 
   it("proteína diária ≥ 1,6 g/kg (65 kg) em qualquer dia e combinação", () => {
@@ -168,7 +170,7 @@ describe("fases: secagem × manutenção (rotina 63–64 kg)", () => {
     expect(man).toBeGreaterThan(1950);
     expect(man).toBeLessThan(2200);
     expect(man - sec).toBeGreaterThan(200);
-    const seg = mealsOfDay(WEEK_PLAN.find((d) => d.id === "seg")!, true, "manutencao").map((m) => m.slot);
+    const seg = mealsOfDay(WEEK_PLAN.find((d) => d.id === "seg")!, false, "manutencao").map((m) => m.slot);
     expect(seg).toContain("jantarMant");
     expect(seg).toContain("pos");
     expect(seg).not.toContain("jantar");

@@ -29,7 +29,7 @@ export default function RoutinePage() {
   if (error || !ds) return <ErrorState error={error} onRetry={refetch} />;
 
   const exById = new Map(ds.exercises.map((e) => [e.id, e]));
-  const templates = [...ds.templates].sort((a, b) => (a.weekday ?? 9) - (b.weekday ?? 9) || a.position - b.position);
+  const templates = [...ds.templates].sort((a, b) => (a.weekday === null ? 9 : (a.weekday + 6) % 7) - (b.weekday === null ? 9 : (b.weekday + 6) % 7) || a.position - b.position);
   const items = (tid: string) => ds.templateExercises.filter((te) => te.template_id === tid).sort((a, b) => a.position - b.position);
   const weeklySets = templates.filter((t) => t.active).reduce((s, t) => s + items(t.id).reduce((a, te) => a + te.sets, 0), 0);
 
@@ -62,7 +62,7 @@ export default function RoutinePage() {
       />
       <div className="mb-4">
         <InfoNote>
-          Total planejado: <strong className="text-fg">{weeklySets} séries/semana</strong> em {templates.filter((t) => t.active).length} treinos ativos. Somado a 5+ sessões de luta, prefira progredir carga/qualidade antes de adicionar volume.
+          Total planejado: <strong className="text-fg">{weeklySets} séries/semana</strong> em {templates.filter((t) => t.active).length} treinos ativos. Somado aos 2 treinos de jiu-jitsu por dia (Seg–Qui), prefira progredir carga/qualidade antes de adicionar volume.
         </InfoNote>
       </div>
 
@@ -71,7 +71,7 @@ export default function RoutinePage() {
           <Sparkles className="h-5 w-5 shrink-0 text-accent" />
           <div className="flex-1">
             <p className="text-sm font-semibold">Rotina Força Básica para Lutadores</p>
-            <p className="text-xs text-muted">Agachamento, supino, terra, barra, remadas e core · 4x por semana · PSE máx. 8</p>
+            <p className="text-xs text-muted">Terra, agachamento, barra, remadas, supino e core · Sex, Sáb e Dom · PSE máx. 8</p>
           </div>
           <Button size="sm" onClick={() => setApplyOpen(true)}>
             Ver e aplicar

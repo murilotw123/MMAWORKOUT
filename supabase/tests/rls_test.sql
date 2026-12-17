@@ -5,9 +5,9 @@ insert into auth.users (id, email) values
   ('22222222-2222-2222-2222-222222222222', 'b@test.dev');
 
 do $$ begin
-  assert (select count(*) from public.workout_templates where user_id = '11111111-1111-1111-1111-111111111111') = 4, 'seed templates';
-  assert (select count(*) from public.template_exercises where user_id = '11111111-1111-1111-1111-111111111111') = 22, 'seed template exercises';
-  assert (select count(*) from public.exercises where user_id = '11111111-1111-1111-1111-111111111111') = 22, 'seed exercises (dedup)';
+  assert (select count(*) from public.workout_templates where user_id = '11111111-1111-1111-1111-111111111111') = 3, 'seed templates';
+  assert (select count(*) from public.template_exercises where user_id = '11111111-1111-1111-1111-111111111111') = 19, 'seed template exercises';
+  assert (select count(*) from public.exercises where user_id = '11111111-1111-1111-1111-111111111111') = 19, 'seed exercises (dedup)';
   assert (select count(*) from public.body_measurements where user_id = '11111111-1111-1111-1111-111111111111' and is_estimate) = 2, 'estimates';
   assert (select height_cm from public.profiles where id = '11111111-1111-1111-1111-111111111111') = 165, 'profile';
 end $$;
@@ -19,7 +19,7 @@ do $$
 declare v_other uuid; v_sess uuid; v_ex uuid; n int;
 begin
   assert (select count(*) from public.profiles) = 1, 'A sees only own profile';
-  assert (select count(*) from public.exercises) = 22, 'A sees own exercises';
+  assert (select count(*) from public.exercises) = 19, 'A sees own exercises';
   assert (select count(*) from public.audit_log) > 0, 'A sees own audit';
 
   insert into public.workout_sessions (name) values ('Upper A') returning id into v_sess;

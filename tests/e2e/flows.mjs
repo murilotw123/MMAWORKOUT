@@ -93,9 +93,9 @@ await step("evolução corporal: avaliação completa com cintura", async () => 
   await shot("02-corpo");
 });
 
-await step("musculação mostra rotina inicial Força Básica (A–D)", async () => {
+await step("musculação mostra rotina inicial Força Básica (A–C, Sex/Sáb/Dom)", async () => {
   await go("/strength");
-  for (const n of ["A · Agachamento", "B · Supino", "C · Terra", "D · Desenvolvimento"]) await page.getByText(n, { exact: true }).first().waitFor();
+  for (const n of ["A · Terra e puxada", "B · Agachamento e empurrar", "C · Costas, ombros e braços"]) await page.getByText(n, { exact: true }).first().waitFor();
   await shot("03-treinos");
 });
 
@@ -103,7 +103,7 @@ await step("registrar treino da rotina com séries", async () => {
   await go("/strength/routine");
   await page.getByText("Agachamento livre").first().waitFor();
   await go("/strength");
-  await page.locator('a[href*="/strength/workout?template="]').filter({ hasText: "A · Agachamento" }).first().click();
+  await page.locator('a[href*="/strength/workout?template="]').filter({ hasText: "B · Agachamento e empurrar" }).first().click();
   await page.waitForURL(/workout\?template=/);
   await page.getByText("Agachamento livre").first().waitFor();
   await page.getByText("Exercício principal · Cadência 3010 · PSE 8").first().waitFor();
@@ -175,19 +175,19 @@ await step("alimentação mostra somente o cardápio", async () => {
   await page.getByRole("button", { name: "Vitamina rápida" }).click();
   await page.getByText("Whey protein").first().waitFor();
   await page.getByRole("button", { name: "Dom", exact: true }).click();
-  await page.getByText("Cardio leve (30–40 min)").first().waitFor();
-  if (await page.getByText("Pós-treino", { exact: true }).count()) throw new Error("pós-treino aparece no domingo");
+  await page.getByText("Musculação (C · Costas, ombros e braços)").first().waitFor();
   await page.getByRole("button", { name: "Ter", exact: true }).click();
-  await page.getByText("Almoço (pós-musculação)").waitFor();
+  await page.getByText("Almoço reforçado (dia de 2 treinos)").waitFor();
   await page.getByText("120 g").first().waitFor();
   await page.getByText(/Gramaturas dos alimentos já prontos/).waitFor();
   await page.getByRole("button", { name: "Sáb", exact: true }).click();
   await page.getByText(/Fim de semana: medidas caseiras/).waitFor();
   await page.getByRole("button", { name: "Seg", exact: true }).click();
-  await page.getByRole("switch").click();
+  // Seg–Qui: jiu-jitsu 7h e 18–19h — pós-treino da noite sempre no cardápio
+  if (await page.getByRole("switch").count()) throw new Error("toggle de treino à noite não deveria aparecer");
   await page.getByText("Pós-treino (noite, sem carboidrato)").waitFor();
   await page.getByText("Jantar (sem carboidrato)").waitFor();
-  await page.getByText("1–2 h antes do treino da noite (pré-treino)").waitFor();
+  await page.getByText("1–2 h antes do jiu-jitsu da noite (pré-treino)").waitFor();
   await shot("06-cardapio");
   await go("/nutrition/summary");
   await page.waitForURL(BASE + "/nutrition");
@@ -246,7 +246,7 @@ await step("metas iniciais e progresso automático", async () => {
 await step("calendário mostra treinos", async () => {
   await go("/calendar");
   await page.getByRole("tab", { name: "Semana" }).click();
-  await page.getByText("A · Agachamento").first().waitFor();
+  await page.getByText("B · Agachamento e empurrar").first().waitFor();
 });
 
 await step("aplicar rotina recomendada substitui a rotina atual", async () => {
@@ -259,10 +259,10 @@ await step("aplicar rotina recomendada substitui a rotina atual", async () => {
   await page.getByRole("button", { name: "Aplicar esta rotina" }).click();
   await page.getByRole("button", { name: "Aplicar rotina" }).click();
   await toast("Rotina aplicada");
-  await page.getByText("A · Agachamento").first().waitFor();
+  await page.getByText("A · Terra e puxada").first().waitFor();
   if (await page.getByText("Rotina antiga").count()) throw new Error("rotina antiga não foi substituída");
   const videos = await page.getByRole("link", { name: /Vídeo de exemplo/ }).count();
-  if (videos !== 22) throw new Error(`esperava 22 links de vídeo, veio ${videos}`);
+  if (videos !== 19) throw new Error(`esperava 19 links de vídeo, veio ${videos}`);
   await shot("13-rotina-forca-basica");
 });
 
